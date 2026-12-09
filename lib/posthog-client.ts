@@ -6,6 +6,7 @@ import {
   POSTHOG_PROXY_HOST,
 } from '~/fresco.config';
 import { redactProperties } from '~/lib/analyticsRedaction';
+import { assertNotCodacoAnalyticsDestination } from '~/lib/rivulent/codacoAnalytics';
 
 let clientPromise: Promise<PostHog> | undefined;
 // posthog-js cannot be brought back after shutdown, so once this is set the
@@ -104,6 +105,11 @@ function redactEvent(event: CaptureResult | null): CaptureResult | null {
 }
 
 async function getClient(): Promise<PostHog> {
+  // RIVULENT-FORK: never load or initialise posthog-js for Codaco. Throwing
+  // here leaves `clientPromise` unset, so nothing later finds a client to
+  // use, and `startPostHog` swallows the error. See RIVULENT_FORK.md.
+  assertNotCodacoAnalyticsDestination(POSTHOG_API_KEY, POSTHOG_PROXY_HOST);
+
   clientPromise ??= import('posthog-js').then(({ default: posthog }) => {
     posthog.init(POSTHOG_API_KEY, {
       api_host: POSTHOG_PROXY_HOST,

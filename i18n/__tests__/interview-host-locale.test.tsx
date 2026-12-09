@@ -116,7 +116,6 @@ function Host({ initial = spanish }: { initial?: FrescoI18nInitialization }) {
           initialStep={0}
           initialSyncRevision={0}
           installationId="test-installation"
-          disableAnalytics
         />
       </ParticipantLayout>
     </FrescoI18nProvider>

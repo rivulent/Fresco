@@ -6,6 +6,10 @@ import {
   POSTHOG_APP_PROPERTIES,
   POSTHOG_PROXY_HOST,
 } from '~/fresco.config';
+import {
+  assertNotCodacoAnalyticsDestination,
+  isCodacoAnalyticsDestination,
+} from '~/lib/rivulent/codacoAnalytics';
 
 let client: PostHog | null = null;
 
@@ -115,6 +119,10 @@ function moveMechanismIntoException(
  * every event.
  */
 export function getPostHogServer() {
+  // RIVULENT-FORK: never build a client that reports to Codaco, whichever
+  // code path asks for one. See RIVULENT_FORK.md.
+  assertNotCodacoAnalyticsDestination(POSTHOG_API_KEY, POSTHOG_PROXY_HOST);
+
   client ??= new PostHog(POSTHOG_API_KEY, {
     host: POSTHOG_PROXY_HOST,
     flushAt: 1,
@@ -136,6 +144,12 @@ export function getPostHogServer() {
  * `getDisableAnalytics` — an unset or false value defers to the database.
  */
 export async function isAnalyticsDisabledUncached() {
+  // RIVULENT-FORK: analytics are always off while the destination is Codaco,
+  // whatever the setting or environment says. See RIVULENT_FORK.md.
+  if (isCodacoAnalyticsDestination(POSTHOG_API_KEY, POSTHOG_PROXY_HOST)) {
+    return true;
+  }
+
   const { env } = await import('~/env');
   if (env.DISABLE_ANALYTICS) return true;
 

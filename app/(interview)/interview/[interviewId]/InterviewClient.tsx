@@ -27,7 +27,6 @@ type Props = {
   initialStep: number;
   initialSyncRevision: number;
   installationId: string;
-  disableAnalytics: boolean;
 };
 
 export default function InterviewClient({
@@ -36,7 +35,6 @@ export default function InterviewClient({
   initialStep,
   initialSyncRevision,
   installationId,
-  disableAnalytics,
 }: Props) {
   const router = useRouter();
   const { locale } = useFrescoLocale();
@@ -156,7 +154,9 @@ export default function InterviewClient({
       flags={flags}
       analytics={analytics}
       posthogClient={posthog}
-      disableAnalytics={disableAnalytics}
+      // RIVULENT-FORK: the interview runtime can report to Codaco on its own,
+      // so it is told never to, unconditionally. See RIVULENT_FORK.md.
+      disableAnalytics
       allowUserScaling
     />
   );
