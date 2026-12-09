@@ -472,7 +472,7 @@ Each row gets these rules, in order. Each is idempotent:
 - [x] **Piped-text tests.** (13 hook tests, including no provider, no session and live updates, plus
   one real-store test through `addNode` and `updateEgo`; all green.) Write the piped-text and `pipedData`-survives-reducers tests from
   Architecture, run them, and commit: `DEV-23948 test piped text substitution`.
-- [ ] **Patched build.** Turbo-build and pack both packages.
+- [x] **Patched build.** (Built from `rivulent/fresco-4.3.3` with the piped-text test commit on top.) Turbo-build and pack both packages.
   - Confirm each tarball's `package.json` says `11.0.0` / `4.0.0` with no `workspace:` specifiers.
   - Grep the packed `dist` for `withInitialLayoutVariables` and the piped-text substitution.
   - Copy them into Fresco as `vendor/codaco-interview-11.0.0-rivulent.tgz` and
