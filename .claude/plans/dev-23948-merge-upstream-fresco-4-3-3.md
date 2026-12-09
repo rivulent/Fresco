@@ -605,7 +605,7 @@ Each row gets these rules, in order. Each is idempotent:
   fixes: `DEV-23948 fix lint findings in fork code`.
 - [x] **knip.** (Fork finding fixed: `PipedDataSchema` no longer exported. Left for the PR: six `vendor/vitest-config` files, `CreateInterviewErrorType`, and six config hints from upstream's unchanged `knip.config.ts`.) Run `pnpm knip` and resolve every finding the fork owns. Leave findings that are
   upstream's own (`vendor/vitest-config` files, `CreateInterviewErrorType`) and list them in the PR.
-- [ ] **Codaco egress review** (the `RIVULENT_FORK.md` checklist):
+- [x] **Codaco egress review** (2026-12-09: the upstream diff adds no new host or raw `fetch`, only the local Garage container. New captures go through the guarded `posthog-server` and `posthog-client`. The publisher passes no PostHog secrets. Of the `@codaco/*` packages only `interview` reports, and it gets `disableAnalytics`; `shared-consts` only exports the key and host. The guard tests pass, 17 of 17.) (the `RIVULENT_FORK.md` checklist):
   - grep the `v4.2.0..v4.3.3` upstream diff for outbound paths
   - confirm `docker-publish.yml` carries no PostHog secrets
   - run `SKIP_ENV_VALIDATION=true pnpm vitest run --project units noCodacoAnalytics`
