@@ -459,7 +459,8 @@ Each row gets these rules, in order. Each is idempotent:
     scratchpad
 
   Stop and report on any difference beyond source maps and build stamps.
-- [ ] **Cherry-picks.** `git switch -c rivulent/fresco-4.3.3`, then `git cherry-pick -x` `4661fb1c9`,
+- [x] **Cherry-picks.** (`803046333c`, `4d1b280e32`, `a7d081fad2`, `403fa68cab`; `getCodebookForNodeType`
+  dropped, since nothing reads it.) `git switch -c rivulent/fresco-4.3.3`, then `git cherry-pick -x` `4661fb1c9`,
   `1057f1b9b`, `33fdd86b2`, `d7297d2d2` in that order. Resolve `Sociogram.tsx` and the `session.ts`
   imports as in Architecture.
 - [ ] **Package tests.** Run `typecheck` and `test` for `@codaco/interview` and
