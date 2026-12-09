@@ -575,7 +575,8 @@ Each row gets these rules, in order. Each is idempotent:
 
 ### Phase 4: Localization
 
-- [ ] **Participant page.** Localize `InterviewExpired.tsx` and `app/(interview)/interview/expired/page.tsx`
+- [x] **Participant page.** (`InterviewClient` now renders it in `Suspense` with the participant's
+  language, as it does `InterviewCompleted`.) Localize `InterviewExpired.tsx` and `app/(interview)/interview/expired/page.tsx`
   following `InterviewCompleted` and `finished/page.tsx`: a `language` prop, `completionLocale`, a nested
   `AppI18nProvider`, and a `searchParams` reader in `Suspense`.
 - [ ] **Dashboard strings.** Localize:

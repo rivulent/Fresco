@@ -184,7 +184,11 @@ export default function InterviewClient({
   }
 
   if (expired) {
-    return <InterviewExpired />;
+    return (
+      <Suspense fallback={null}>
+        <InterviewExpired language={participantLanguage} />
+      </Suspense>
+    );
   }
 
   return (
