@@ -482,45 +482,56 @@ Each row gets these rules, in order. Each is idempotent:
 
 ### Phase 2: Merge upstream v4.3.3 (one merge commit; nothing is committed until the last step)
 
-- [ ] **Start the merge.**
+- [x] **Start the merge.** (PR #3 still open, so no `rivulent/main` merge. The 15 conflicts match
+  Findings exactly.)
   - If PR #3 has merged, first `git merge rivulent/main` into this branch; there is no content change.
   - Run `git config rerere.enabled true` and `git fetch origin --tags`.
   - Run `git merge --no-ff --no-commit v4.3.3`.
   - Confirm the conflict set is the 15 files in Findings; stop and report if it differs.
-- [ ] **Packaging and egress.** Resolve as in Architecture:
+- [x] **Packaging and egress.** Resolve as in Architecture:
   - `package.json`, `pnpm-workspace.yaml`, `.env.example`
   - `Dockerfile`, including the guard's `ENV`
   - `docker-compose.prod.yml` (Garage plus the guard), and the `image:` repoint in all three compose
     files
   - the `vendor/` deletions
   - remove the PostHog `secrets:` block from `docker-publish.yml`
-- [ ] **Stored-data reading.** Resolve as in Architecture:
+- [x] **Stored-data reading.** Resolve as in Architecture:
   - `lib/db/index.ts` (take upstream)
   - create `lib/db/storedPipedData.ts`
   - strip `PipedDataSchema` from `schemas/interviews.ts` and repoint the `PipedData` type imports
   - `mapInterviewPayload.ts` with the `'pipedData'` unreadable variant
   - `page.tsx`: expired redirect placement, `pipedData` error mapping, no `disableAnalytics`
   - `lib/export/ProtocolRepository.ts`
-- [ ] **Sync route.** Resolve `sync/route.ts`:
+- [x] **Sync route.** Resolve `sync/route.ts`:
   - `expiresAt` in the select
   - an `expiredResponse` helper
   - check order not-found → expired → frozen → unreadable
   - `expiresAt` predicate in `updateMany`
   - expired detection in the no-match branch
-- [ ] **Sync route tests.** Resolve `sync/__tests__/route.test.ts`:
+- [x] **Sync route tests.** (The row stand-in now applies the `expiresAt` predicate, so the expiry
+  tests exercise the real `where` clause.) Resolve `sync/__tests__/route.test.ts`:
   - keep all upstream tests
   - port the fork's expiry tests to `installInterviewRow`
   - add the in-flight-expiry test
-- [ ] **Client files.** Resolve:
+- [x] **Client files.** (`<InterviewExpired />` renders without a `language` prop until Phase 4 adds
+  it; `handleExpired` already routes with `?language=`. The fork's `ColumnDef` import was dropped,
+  because upstream switched to `DataTableColumnDef`.) Resolve:
   - `InterviewClient.tsx`: expired state plus upstream's participant-language state; `handleExpired`
     routes with `?language=`; keep the guard
   - `interview-host-locale.test.tsx`: drop the prop
   - `InterviewsTable.tsx`: imports
-- [ ] **Re-read the auto-merged files.** Go through each one in Architecture's list:
+- [x] **Re-read the auto-merged files.** (Every guard layer still returns or throws before a client is
+  built. SSO, 30-minute session, expiry, Identifier and Refresh all intact.) Go through each one in
+  Architecture's list:
   - update `__tests__/mapInterviewPayload.test.ts` to the `success` result shape
   - add cases for `pipedData` refusing to open, and for a `null` column opening without piped data
   - run `git grep -n "RIVULENT-FORK"` and confirm every marker listed in `RIVULENT_FORK.md` is present
-- [ ] **Lockfile and commit.**
+- [x] **Lockfile and commit.** (Resolves only to the `-rivulent` tarballs. Re-resolving their subtrees
+  moved some transitive patch versions, a few downward, all within range. Scoped vitest: 115/116; the
+  one failure is the known `UsedNonce` baseline, which Phase 3 fixes. One upstream sync test pinned
+  the exact `updateMany` `where`, so it gained the `expiresAt` predicate. Upstream's root
+  `bundle-manifest.json`, which nothing reads, now names the `-rivulent` tarballs; record it in
+  `RIVULENT_FORK.md` in Phase 3.)
   - Run `pnpm install` to regenerate `pnpm-lock.yaml`.
   - Confirm the lockfile resolves `@codaco/interview` and `@codaco/network-exporters` only to the
     `-rivulent` tarballs, with no 9.1.0, 3.0.0, or upstream 11.0.0/4.0.0 entries.

@@ -116,6 +116,7 @@ vi.mock('@codaco/interview/contract', () => ({
 }));
 
 // Import the function under test
+import { addEvent } from '~/lib/activityFeed';
 import { Prisma } from '~/lib/db/generated/client';
 
 import { createInterview } from '../interviews';
@@ -136,6 +137,9 @@ describe('createInterview', () => {
     mockProtocolFindUnique.mockResolvedValue({
       id: 'protocol-123',
       schemaVersion: COMPATIBLE_PROTOCOL_SCHEMA_VERSION,
+      stages: [],
+      codebook: { node: {}, edge: {} },
+      experiments: null,
     });
   });
 
@@ -393,6 +397,30 @@ describe('createInterview', () => {
       expect(mockPrismaCreate).not.toHaveBeenCalled();
     });
 
+    it('refuses a protocol it cannot read without creating anything', async () => {
+      // The interview page would refuse to start it, so each recruitment link
+      // attempt would otherwise leave behind an interview nobody can open.
+      mockProtocolFindUnique.mockResolvedValue({
+        id: 'protocol-123',
+        schemaVersion: COMPATIBLE_PROTOCOL_SCHEMA_VERSION,
+        stages: [{ id: 'stage-1', type: 'NotAnInterface' }],
+        codebook: { node: {}, edge: {} },
+        experiments: null,
+      });
+
+      const result = await createInterview({
+        participantIdentifier: 'TEST-PARTICIPANT',
+        protocolId: 'protocol-123',
+      });
+
+      expect(result.createdInterviewId).toBeNull();
+      expect(result.errorType).toBe('incompatible-protocol');
+      expect(result.error).toBe(
+        'This protocol could not be read, so interviews cannot be started with it.',
+      );
+      expect(mockPrismaCreate).not.toHaveBeenCalled();
+    });
+
     it('should return a no-protocol error when the protocol does not exist', async () => {
       const protocolId = 'non-existent-protocol';
       const participantIdentifier = 'TEST-PARTICIPANT';
@@ -516,6 +544,51 @@ describe('createInterview', () => {
           [entityAttributesProperty]: {},
         },
       });
+    });
+  });
+
+  describe('analytics', () => {
+    const created: MockInterviewResult = {
+      id: 'interview-analytics',
+      participant: {
+        id: 'participant-id',
+        identifier: 'PARTICIPANT-001',
+        label: null,
+      },
+    };
+
+    it('records one Interview Started event for an identified participant', async () => {
+      mockPrismaCreate.mockResolvedValue(created);
+
+      await createInterview({
+        participantIdentifier: 'PARTICIPANT-001',
+        protocolId: 'protocol-123',
+      });
+
+      expect(vi.mocked(addEvent)).toHaveBeenCalledTimes(1);
+      expect(vi.mocked(addEvent)).toHaveBeenCalledWith(
+        'Interview Started',
+        expect.any(String),
+        expect.objectContaining({ kind: 'interviewStarted' }),
+        { usingAnonymousParticipant: false },
+      );
+    });
+
+    it('marks an anonymous participant on the Interview Started event', async () => {
+      mockGetAppSetting.mockResolvedValue(true);
+      mockPrismaCreate.mockResolvedValue(created);
+
+      await createInterview({
+        participantIdentifier: undefined,
+        protocolId: 'protocol-123',
+      });
+
+      expect(vi.mocked(addEvent)).toHaveBeenCalledWith(
+        'Interview Started',
+        expect.any(String),
+        expect.objectContaining({ kind: 'interviewStarted' }),
+        { usingAnonymousParticipant: true },
+      );
     });
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { PipedData } from '~/schemas/interviews';
+import type { PipedData } from '~/lib/db/storedPipedData';
 import { applyPipedEgoAttributes } from '~/app/(interview)/interview/[interviewId]/applyPipedEgoAttributes';
 
 type Args = Parameters<typeof applyPipedEgoAttributes>;

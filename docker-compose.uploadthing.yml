@@ -50,7 +50,8 @@ services:
       - fresco_network
 
   fresco:
-    image: 'ghcr.io/complexdatacollective/fresco:latest'
+    # RIVULENT-FORK: the fork's own image; upstream's has none of the fork's code.
+    image: 'ghcr.io/rivulent/fresco:latest'
     depends_on:
       postgres:
         condition: service_healthy
