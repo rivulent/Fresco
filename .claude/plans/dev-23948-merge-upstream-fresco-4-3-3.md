@@ -1,6 +1,6 @@
 # Merge upstream Fresco v4.3.3 into the Rivulent fork
 
-> Version: 2 | Created: 2026-12-04 | Status: revised
+> Version: 3 | Created: 2026-12-04 | Status: revised
 
 Ticket: DEV-23948. ClickUp was not reachable while this plan was written, so its contents come from the
 evaluation done in conversation, not from the ticket text. Read the ticket before Phase 1 and raise any
@@ -65,9 +65,20 @@ Done means all of the following:
   `prisma migrate deploy` only when `prisma migrate diff` finds a schema difference, so a data-only
   migration would be skipped forever. Repairs follow upstream's `migrate-interview-categoricals.ts`
   pattern and run inside the startup data-migration transaction.
-- **Assume merging to `rivulent/main` is deploying.** The user believes the servers auto-pull `:latest`.
-  So the Network PR merges and deploys **before** the Fresco merge PR merges, and the mechanism is
-  confirmed (Phase 6) before that merge.
+- **Merging to `rivulent/main` is deploying.** `rivulent/Fresco` is connected to the Netlify project
+  `networks-fresco`: PR #3 got a deploy preview from it. A push to `main` therefore triggers a
+  production Netlify build. That build runs `pnpm build:platform`, which runs
+  `scripts/setup-database.ts`, and with it the startup repair, against the production database
+  **during the build**. The GHCR image may also be pulled by Docker hosts; the user thought servers
+  auto-pull. Phase 6 confirms both.
+- **The Network fix ships first and on its own.** It is compatible with the running 4.2.0: 4.2.0 reads
+  `attributes` and today falls back to an empty network because of `_attributes`. Shipping it now also
+  stops new `"empty"` ego IDs being created.
+- **No deploy preview may run migrations or the repair against production.** The fork's current
+  `netlify.toml` builds previews with `build:platform`, so a preview migrates whatever `DATABASE_URL`
+  its context has. The merge brings upstream's `build:preview`, which migrates only a preview's own Neon
+  branch. Until then the user confirms in Netlify that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are
+  scoped to the Production context only. That check comes before any PR for this branch is opened.
 - **Existing servers on bundled MinIO keep their current compose file.** Upstream 4.3 moved
   `docker-compose.prod.yml` to Garage. Moving a live server to it needs a manual data move, which is out
   of scope.
@@ -118,6 +129,31 @@ Done means all of the following:
   Re-run the counts before deploying (Phase 6).
 - **Network's ego `_uid` is a cuid** (`generateCuid()`), so unopened Network rows keep a unique ID. Only
   rows opened on 4.2.0 after their network failed to parse got the fallback `"empty"`.
+- **No Network-created interviews exist in this database yet.** Network always writes `pipedData` as a
+  JSON object, and no row has one.
+- **Null networks can't recur after the upgrade.** Both of Fresco's creation paths
+  (`createInitialNetwork()`, synthetic generation) write a real network, and 4.3.3's sync route
+  validates every write with `NcNetworkSchema`. How the two existing rows got there is unknown.
+- **Network's direct writes stay compatible.** Upstream changed neither `schema.prisma` nor the
+  migrations between 4.2.0 and 4.3.3. Network writes `Interview` (including `syncRevision`) and
+  `Participant` columns directly, and reads `finishTime` / `currentStep`; all are unchanged.
+- **Netlify.**
+  - **This deployment's build:** Netlify production builds run `build:platform`, which runs
+    `setup-database.ts`.
+  - **Today's previews:** the fork's previews also run it, so PR #3's preview likely already ran it
+    against the context's `DATABASE_URL`. That was harmless: there's no schema difference, and the data
+    migrations are idempotent and identical to production's code. But previews are live sites, on
+    whatever database they're given.
+  - **After the merge:** upstream's `netlify.toml`, `scripts/build-preview.ts` and
+    `scripts/netlify-should-build.sh` come in unchanged, so previews stop migrating. Upstream's
+    `TURBO_TASKS_AVAILABLE_PARALLELISM=2`, which stops Netlify builds running out of memory, comes too.
+  - **Node and pnpm:** the `.nvmrc` and `packageManager` pins are identical in both versions.
+- **SSO callback (pre-existing, fork code).** `app/auth/callback/route.ts` redirects to the `redirect`
+  query parameter unchecked. `new URL(redirectTo, request.url)` with an absolute URL is an open redirect
+  straight after sign-in. It also uses an `as` assertion on the JWT payload. Network never sends
+  `redirect`, so restricting it to same-origin paths costs nothing.
+- **Two-factor.** Upstream's `REQUIRE_TWO_FACTOR` applies only to password accounts. SSO-created users
+  have no password, so the SSO flow is unaffected.
 
 ## Architecture
 
@@ -336,6 +372,23 @@ Each row gets these rules, in order. Each is idempotent:
 - `lib/db/resetDatabase.ts` doesn't clear the fork's `UsedNonce` table. The existing
   `resetDatabase.test.ts` already fails on this, so the failing test exists before the fix.
 - `actions/users.ts` `getUsers()`: knip reports it unused and nothing reads it, so it is deleted.
+- `app/auth/callback/route.ts`: honour `redirect` only when it is a same-origin path. It must start with
+  a single `/` and not `//` or `/\`; otherwise use `/dashboard`. Replace the `as` cast on the JWT
+  payload with a `zod/mini` parse of `{ sub, name?, nonce }`. TDD: a new
+  `app/auth/callback/__tests__/route.test.ts` covers:
+  - an absolute URL in `redirect` falls back to `/dashboard`
+  - a protocol-relative `//host` falls back too
+  - a plain path is kept
+  - a payload missing `sub` or `nonce` is refused
+
+### Carry-forward record
+
+- `RIVULENT_FORK.md` gains two things:
+  - **a deployment section:** Netlify `networks-fresco` builds `main` with `build:platform`, so data
+    repairs and migrations run at Netlify build time. Set `DISABLE_ANALYTICS=true` in Netlify's
+    environment as the backstop the Dockerfile `ENV` provides for images. Never give previews the
+    production `DATABASE_URL`.
+  - **an "SSO callback only redirects within Fresco" item** under the customizations.
 
 ### Localization (all nine shipped locales: en-GB override, es, de, fr, it, nl, pt-BR, zh-Hans, zh-Hant)
 
@@ -376,10 +429,21 @@ Each row gets these rules, in order. Each is idempotent:
 
 ## Checklist
 
-### Phase 1: Rebuild the patched packages
+### Phase 1: Ship the Network fix, then rebuild the patched packages
 
 - [ ] **Get the ticket text.** Read DEV-23948 in ClickUp and reconcile any scope or deadline with this
   plan. If ClickUp is still unreachable, ask the user to paste it.
+- [ ] **Network fix (ships now, independently).** In `/Users/ericping/Development/Rivulent/network`,
+  create branch `dev-23948-fix-fresco-ego-attributes` from `main`. TDD:
+  - add a test to `tests/Unit/Services/Fresco/FrescoInterviewServiceTest.php` asserting the inserted
+    `network` ego has `attributes` encoded as a JSON object (`{}`) and no `_attributes`
+  - run `herd php artisan test --filter=FrescoInterviewServiceTest` and confirm it fails on the key
+  - fix `buildInitialNetwork()` and correct the class docblock's description of Fresco's network
+    handling
+  - re-run the test, then `herd php artisan test` in full and `herd php vendor/bin/pint --dirty`
+  - commit: `DEV-23948 write fresco ego attributes under the schema key`
+  - with the user's confirmation, push and open its PR, noting that it is compatible with the running
+    Fresco 4.2.0 and should deploy now
 - [ ] **Check PR #3.** Confirm the guard PR (https://github.com/rivulent/Fresco/pull/3) is merged, or
   still open with no requested changes. Either way this branch already carries it.
 - [ ] **Control build.** In `/Users/ericping/Development/Rivulent/network-canvas-monorepo`:
@@ -473,15 +537,11 @@ Each row gets these rules, in order. Each is idempotent:
     `scripts/setup-database.ts`, and re-run until green. **Never run the script or `setup-database.ts`
     against a database.**
   - **Commit:** `DEV-23948 repair interview networks at startup`.
-- [ ] **Network fix.** In `/Users/ericping/Development/Rivulent/network`, create branch
-  `dev-23948-fix-fresco-ego-attributes` from `main`. TDD:
-  - add a test to `tests/Unit/Services/Fresco/FrescoInterviewServiceTest.php` asserting the inserted
-    `network` ego has `attributes` encoded as a JSON object (`{}`) and no `_attributes`
-  - run `herd php artisan test --filter=FrescoInterviewServiceTest` and confirm it fails on the key
-  - fix `buildInitialNetwork()` and correct the class docblock's description of Fresco's network
-    handling
-  - re-run the test, then `herd php vendor/bin/pint --dirty`
-  - commit: `DEV-23948 write fresco ego attributes under the schema key`
+- [ ] **SSO callback redirect and payload, by TDD.** Write the callback tests from Architecture → Fork
+  bugs, confirm the absolute-URL case fails, then fix the route. Commit:
+  `DEV-23948 keep sso redirects within fresco`.
+- [ ] **Carry-forward record.** Update `RIVULENT_FORK.md` as in Architecture → Carry-forward record.
+  Commit: `DEV-23948 record netlify deployment in fork notes`.
 - [ ] **Reset fix and dead code.** In Fresco:
   - confirm the existing `resetDatabase.test.ts` failure first
   - add `prisma.usedNonce.deleteMany()` to `lib/db/resetDatabase.ts` and the matching mock in
@@ -526,39 +586,46 @@ Each row gets these rules, in order. Each is idempotent:
   startup migrates. Confirm the runner stage:
   - unpacks the `-rivulent` interview tarball
   - sets `DISABLE_ANALYTICS=true` (`docker image inspect`)
-- [ ] **Network checks.** Run `herd php artisan test` and `herd php vendor/bin/pint --dirty`; resolve
-  every failure.
+- [ ] **Preview safety gate.** Before anything for this branch is pushed, the user confirms in Netlify
+  (`networks-fresco` → Environment variables) that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are
+  scoped to Production only. If they aren't, stop: this PR's preview would serve 4.3.3 against
+  production data on a public URL.
 - [ ] **Pushes and PRs.** Each needs the user's confirmation:
   - push monorepo branch `rivulent/fresco-4.3.3` to its `origin` (`rivulent/network-canvas-monorepo`)
-  - push the Network branch and open its PR
   - push the Fresco branch to `rivulent` and open a PR into `rivulent/main` with
     `--repo rivulent/Fresco`
 
-  Both PR descriptions state the deploy order and link the runbook below. Do not merge either; the
-  runbook does.
+  The PR description states that the Network fix must already be deployed, and links the runbook below.
+  Do not merge it; the runbook does.
 
 ### Phase 6: Release runbook (the user runs these; the agent prepares and checks)
 
 - [ ] **Before.**
-  - Confirm how each Fresco server updates, and whether merging to `rivulent/main` auto-deploys.
-  - Confirm every existing bundled-MinIO server keeps its current compose file.
+  - Confirm the Network fix PR is merged and deployed. Confirm the newest Network-created Fresco
+    interview has `attributes` and no `_attributes` (a key-presence count, read-only).
+  - Confirm Netlify `networks-fresco` deploys production from `rivulent/main`. Also confirm whether any
+    Docker host pulls `ghcr.io/rivulent/fresco`; if so, it keeps its current compose file (MinIO).
+  - Set `DISABLE_ANALYTICS=true` in Netlify's Production environment.
   - Take a Neon branch or snapshot of `neondb` as the rollback point.
   - Re-run the read-only counts (agent, with the user's go-ahead) and record them here.
-- [ ] **Deploy Network.** Merge the Network PR and deploy it. Confirm one newly created Fresco
-  interview row has `attributes` and no `_attributes` (a key-presence count, read-only).
-- [ ] **Deploy Fresco.** Merge the Fresco PR; this publishes `:latest`. Watch each server's startup log
-  for:
+- [ ] **Deploy Fresco.** Merge the Fresco PR. Netlify's production build runs `setup-database.ts`
+  before `next build`. In the **Netlify deploy log**, and in each Docker host's startup log if any,
+  check for:
   - the `Network repair:` summary line
   - the `Categorical migration:` line
   - any `Skipping interview` warning, which needs investigating
+
+  If `next build` then fails, the site keeps serving 4.2.0 on repaired data, which 4.2.0 reads.
 - [ ] **After.**
   - Re-run the counts. Ego `_attributes`, `_uid = "empty"` and null networks must all be 0.
   - Open one existing interview and one Network-created interview.
   - Run a CSV export.
+  - Sign in through SSO from Network.
   - In browser dev tools, confirm no request goes to `ph-relay.networkcanvas.com` or `*.posthog.com`.
-- [ ] **Rollback, if needed.** Redeploy the previous `ghcr.io/rivulent/fresco` version tag. Repaired
-  rows are still readable by 4.2.0, and the schema didn't change. Restore the Neon branch only if data
-  is wrong, never routinely.
+- [ ] **Rollback, if needed.** Use Netlify "Publish deploy" on the last 4.2.0 production deploy. For
+  Docker hosts, redeploy the previous `ghcr.io/rivulent/fresco` tag. Repaired rows are still readable
+  by 4.2.0, and the schema didn't change. Restore the Neon branch only if data is wrong, never
+  routinely.
 
 ### Phase 7: Punch List
 
@@ -603,6 +670,8 @@ Each row gets these rules, in order. Each is idempotent:
 - Exports: `initialLayoutExport` and `emptyEdgeListExport` run against the rebuilt network-exporters.
 - `resetDatabase`: every Prisma model, `UsedNonce` included, is cleared.
 - `noCodacoAnalytics` (both files): nothing can report to Codaco.
+- `auth/callback`: absolute and protocol-relative `redirect` values fall back to `/dashboard`, a path
+  is kept, and a payload without `sub` or `nonce` is refused.
 - Catalog guards: freshness against extraction, completeness for every locale, and source stamps.
 
 **Automated: Network**
@@ -636,7 +705,9 @@ Each row gets these rules, in order. Each is idempotent:
 | Risk | Likelihood | Impact | Mitigation in this plan |
 |---|---|---|---|
 | Rebuilt packages differ from upstream's build | ~30% before the control build; ~5% after | Medium | Control build and diff on Node 24.18.0 before patching |
-| Merge goes live before Network is fixed | Likely if servers auto-pull | Medium (new Network rows refuse to open until the next restart repairs them) | Network merges first; mechanism confirmed in the runbook |
+| Merge goes live before Network is fixed | Low now | Medium (new Network rows refuse to open until the next build repairs them) | Network fix ships first, on its own, in Phase 1 |
+| A deploy preview migrates or serves production data | Unknown until checked; the fork's previews run `build:platform` | High | Preview safety gate before any push; upstream's `build:preview` arrives with the merge |
+| Open redirect after SSO sign-in (pre-existing) | Low exploitability | Medium | Same-origin redirect fix by TDD in Phase 3 |
 | Residual bug in the hand-resolved sync and data-reading code | ~15% | High (participant data path) | Upstream's tests kept plus fork tests; manual QA 2 and 4 |
 | Typecheck fallout from the majors (fresco-ui 8, interview 11, tanstack v9) | ~50% some, under an hour | Low | Phase 5 |
 | Lint violations in fork code | ~40% | Low | Lint overlay |
@@ -652,4 +723,5 @@ Effort: about 2–2.5 working days, plus the user's release window.
 | Version | Date | Summary |
 |---------|------|---------|
 | 1 | 2026-12-04 | Initial blueprint |
+| 3 | 2026-12-09 | Second fresh review. The changes: <ul><li>Deployment is Netlify (`networks-fresco`), which runs the repair at build time. The runbook, rollback and analytics backstop are rewritten for it.</li><li>A preview-safety gate is added, because the fork's previews run `build:platform`.</li><li>The Network fix moves to Phase 1 as an independent, 4.2.0-compatible release.</li><li>An SSO callback open-redirect fix and a `RIVULENT_FORK.md` Netlify section are added.</li><li>Network's direct DB writes are verified compatible (no upstream schema changes); 2FA is verified not to affect SSO.</li><li>Null networks are verified unable to recur.</li></ul> |
 | 2 | 2026-12-09 | Fresh review. The changes: <ul><li>The data-only Prisma migration (which the migrate-diff gate would never run) is replaced by a startup repair that also fixes null networks and regenerates `"empty"` ego IDs.</li><li>The no-data-to-Codaco guard is added, landed first in PR #3, with its own merge resolutions.</li><li>15 verified conflicts, plus the compose and PostHog-secrets resolutions.</li><li>The `bundle-manifest.json` step is dropped.</li><li>A control build on Node 24.18.0, piped-text tests, a lint overlay and `git rerere` are added.</li><li>Production counts are recorded.</li><li>Auto-pull deploy order, a release runbook and a risk register are added.</li></ul> |
