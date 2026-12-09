@@ -540,7 +540,8 @@ Each row gets these rules, in order. Each is idempotent:
 
 ### Phase 3: Network repair and fork bug fixes
 
-- [ ] **Startup network repair, by TDD.**
+- [x] **Startup network repair, by TDD.** (Writes the stored JSON with only the ego changed, never
+  the schema-parsed output, because `NcNetworkSchema` strips unknown keys. 21 tests, all green.)
   - **Tests first.** Write `scripts/__tests__/repair-interview-networks.test.ts`, modelled on
     `migrate-interview-categoricals.test.ts` with a mocked transaction client. It covers:
     - a null network becomes a parseable empty network with a fresh ego ID

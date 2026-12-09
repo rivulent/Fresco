@@ -11,6 +11,7 @@ import { PrismaClient } from '~/lib/db/generated/client';
 
 import { migrateInterviewCategoricals } from './migrate-interview-categoricals';
 import { migrateProtocolsToCompatibleVersion } from './migrate-protocols';
+import { repairInterviewNetworks } from './repair-interview-networks';
 
 // CLI scripts must use the PG adapter directly because the Neon serverless
 // adapter doesn't work in CLI/Node.js context (only in serverless runtimes)
@@ -126,6 +127,9 @@ try {
   // module. All-or-nothing keeps the old version working on the old data.
   await prisma.$transaction(
     async (tx) => {
+      // RIVULENT-FORK: repair networks first. The categorical migration skips
+      // any network that fails NcNetworkSchema, so unrepaired rows would miss it.
+      await repairInterviewNetworks(tx);
       await migrateProtocolsToCompatibleVersion(tx);
       await migrateInterviewCategoricals(tx);
     },
