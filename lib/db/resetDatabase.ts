@@ -20,6 +20,8 @@ export async function resetDatabase(): Promise<void> {
     prisma.asset.deleteMany(),
     prisma.apiToken.deleteMany(),
     prisma.loginAttempt.deleteMany(),
+    // RIVULENT-FORK: SSO replay-protection nonces.
+    prisma.usedNonce.deleteMany(),
   ]);
 
   // Create fresh initializedAt setting

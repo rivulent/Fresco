@@ -55,14 +55,6 @@ const messages = defineMessages({
   },
 });
 
-export async function getUsers() {
-  await requireApiAuth();
-  return prisma.user.findMany({
-    select: { id: true, username: true },
-    orderBy: { username: 'asc' },
-  });
-}
-
 export async function createUser(data: unknown) {
   const { createUserSchema } = createAuthSchemas(createMessageError);
 

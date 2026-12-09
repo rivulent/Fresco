@@ -48,6 +48,7 @@ const mockPrisma = {
   asset: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
   apiToken: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
   loginAttempt: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
+  usedNonce: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
 };
 
 vi.mock('~/lib/db', () => ({

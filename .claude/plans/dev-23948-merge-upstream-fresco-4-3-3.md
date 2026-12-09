@@ -565,7 +565,8 @@ Each row gets these rules, in order. Each is idempotent:
 - [x] **Carry-forward record.** (Also records the `-rivulent` tarball naming, the
   `bundle-manifest.json` repoint, and the startup repair.) Update `RIVULENT_FORK.md` as in Architecture → Carry-forward record.
   Commit: `DEV-23948 record netlify deployment in fork notes`.
-- [ ] **Reset fix and dead code.** In Fresco:
+- [x] **Reset fix and dead code.** (The dashboard's `getUsers` is the one in `queries/users.ts`, and
+  it stays.) In Fresco:
   - confirm the existing `resetDatabase.test.ts` failure first
   - add `prisma.usedNonce.deleteMany()` to `lib/db/resetDatabase.ts` and the matching mock in
     `lib/db/__tests__/resetDatabase.test.ts`
