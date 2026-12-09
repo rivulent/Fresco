@@ -585,7 +585,8 @@ Each row gets these rules, in order. Each is idempotent:
   - the Identifier header in `ProtocolsTable/Columns.tsx`
   - the `'SSO Login'` event-type message and `eventMessages` entry in `ActivityFeed/messages.ts`
   - the badge colour in `ActivityFeed/utils.ts`
-- [ ] **Translations.**
+- [x] **Translations.** (7 ids, `detail.ssoLogin` included, into each of the 8 non-English
+  locales; en-GB needed none. Stamp: 7 newly recorded per locale. Catalog and i18n tests 104/104.)
   - Run `pnpm i18n:extract`.
   - Add translations for every new id, plus `fresco.activity.detail.ssoLogin`, to `es`, `de`, `fr`,
     `it`, `nl`, `pt-BR`, `zh-Hans` and `zh-Hant`.

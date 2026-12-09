@@ -351,6 +351,14 @@
     "defaultMessage": "Filter by identifier...",
     "description": "Researcher-facing InterviewsTable / InterviewsTable: Filter by identifier..."
   },
+  "fresco.InterviewsTable.InterviewsTable.refresh": {
+    "defaultMessage": "Refresh",
+    "description": "Researcher-facing InterviewsTable / InterviewsTable: button that reloads the interviews list"
+  },
+  "fresco.InterviewsTable.InterviewsTable.refreshing": {
+    "defaultMessage": "Refreshing...",
+    "description": "Researcher-facing InterviewsTable / InterviewsTable: refresh button label while the interviews list reloads"
+  },
   "fresco.InterviewsTable.NetworkSummary.noNodesOrEdges": {
     "defaultMessage": "No nodes or edges",
     "description": "Researcher-facing InterviewsTable / NetworkSummary: No nodes or edges"
@@ -634,6 +642,10 @@
   "fresco.ProtocolsTable.Columns.anonymousParticipationURL": {
     "defaultMessage": "Anonymous Participation URL",
     "description": "Researcher-facing ProtocolsTable / Columns: Anonymous Participation URL"
+  },
+  "fresco.ProtocolsTable.Columns.identifier": {
+    "defaultMessage": "Identifier",
+    "description": "Researcher-facing ProtocolsTable / Columns: column showing each protocol’s database ID"
   },
   "fresco.ProtocolsTable.Columns.imported": {
     "defaultMessage": "Imported",
@@ -1767,6 +1779,10 @@
     "defaultMessage": "Recovery Codes Regenerated",
     "description": "Localized display label for the stable Recovery Codes Regenerated activity event type. Never persist the translated label."
   },
+  "fresco.activity.SSOLogin": {
+    "defaultMessage": "SSO Login",
+    "description": "Localized display label for the stable SSO Login activity event type (a sign-in through single sign-on). Never persist the translated label."
+  },
   "fresco.activity.SettingChanged": {
     "defaultMessage": "Setting Changed",
     "description": "Localized display label for the stable Setting Changed activity event type. Never persist the translated label."
@@ -1894,6 +1910,10 @@
   "fresco.activity.detail.settingChanged": {
     "defaultMessage": "User {username} changed “{setting}” to “{value}”.",
     "description": "A setting changes; setting is a stable configuration key, value preserves existing secret redaction. User-controlled values are literal data, not translated copy."
+  },
+  "fresco.activity.detail.ssoLogin": {
+    "defaultMessage": "User {username} logged in via SSO.",
+    "description": "A successful SSO sign-in via Rivulent. User-controlled values are literal data, not translated copy."
   },
   "fresco.activity.detail.switchedToPasskey": {
     "defaultMessage": "User {username} switched to passkey-only authentication ({passkey}).",
@@ -2254,6 +2274,14 @@
   "fresco.participantPages.interviewCompleted.title": {
     "defaultMessage": "Thank you for participating!",
     "description": "Participant-facing heading shown once an interview has been finished."
+  },
+  "fresco.participantPages.interviewExpired.message": {
+    "defaultMessage": "The time available to complete this interview has ended.",
+    "description": "Participant-facing explanation shown when an interview can no longer be completed because its time window has closed."
+  },
+  "fresco.participantPages.interviewExpired.title": {
+    "defaultMessage": "This interview is closed",
+    "description": "Participant-facing heading shown when an interview can no longer be completed because its time window has closed."
   },
   "fresco.participantPages.invalidLink.message": {
     "defaultMessage": "The study this link points to is not available. Please contact the person who recruited you to this study for assistance.",
