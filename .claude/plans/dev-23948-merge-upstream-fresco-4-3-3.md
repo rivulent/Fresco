@@ -447,7 +447,10 @@ Each row gets these rules, in order. Each is idempotent:
     Fresco 4.2.0 and should deploy now
 - [x] **Check PR #3.** (2026-12-09: open, no reviews or requested changes.) Confirm the guard PR (https://github.com/rivulent/Fresco/pull/3) is merged, or
   still open with no requested changes. Either way this branch already carries it.
-- [ ] **Control build.** In `/Users/ericping/Development/Rivulent/network-canvas-monorepo`:
+- [x] **Control build.** (2026-12-09: the tag's `.nvmrc` is `v24.21.0`, not 24.18.0, so built on
+  24.21.0 with pnpm 11.20.0. File lists, `dist` and source maps are byte-identical to upstream's
+  tarballs; the only difference is the key order in interview's `devDependencies`, with the same
+  entries.) In `/Users/ericping/Development/Rivulent/network-canvas-monorepo`:
   - `nvm use` (`v24.18.0`)
   - `git switch --detach 6a56e5721`
   - `pnpm install --frozen-lockfile`
