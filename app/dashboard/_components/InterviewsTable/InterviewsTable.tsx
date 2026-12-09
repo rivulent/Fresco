@@ -84,6 +84,18 @@ const messages = defineMessages({
     description:
       'Researcher-facing InterviewsTable / InterviewsTable: Filter by identifier...',
   },
+  refresh: {
+    id: 'fresco.InterviewsTable.InterviewsTable.refresh',
+    defaultMessage: 'Refresh',
+    description:
+      'Researcher-facing InterviewsTable / InterviewsTable: button that reloads the interviews list',
+  },
+  refreshing: {
+    id: 'fresco.InterviewsTable.InterviewsTable.refreshing',
+    defaultMessage: 'Refreshing...',
+    description:
+      'Researcher-facing InterviewsTable / InterviewsTable: refresh button label while the interviews list reloads',
+  },
 });
 
 const clearableFilters = [
@@ -319,7 +331,9 @@ const InterviewsTableInner = ({
                   }
                   className="tablet-landscape:w-auto w-full"
                 >
-                  {isRefreshing ? 'Refreshing...' : 'Refresh'}
+                  {intl.formatMessage(
+                    isRefreshing ? messages.refreshing : messages.refresh,
+                  )}
                 </Button>
               </div>
             }

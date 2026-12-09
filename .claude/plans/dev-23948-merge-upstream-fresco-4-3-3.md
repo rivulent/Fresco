@@ -579,7 +579,8 @@ Each row gets these rules, in order. Each is idempotent:
   language, as it does `InterviewCompleted`.) Localize `InterviewExpired.tsx` and `app/(interview)/interview/expired/page.tsx`
   following `InterviewCompleted` and `finished/page.tsx`: a `language` prop, `completionLocale`, a nested
   `AppI18nProvider`, and a `searchParams` reader in `Suspense`.
-- [ ] **Dashboard strings.** Localize:
+- [x] **Dashboard strings.** (`fresco.activity.detail.ssoLogin` was already declared in
+  `i18n/activityDetails.ts`; only its catalog entries are missing.) Localize:
   - the Refresh / Refreshing labels in `InterviewsTable.tsx`
   - the Identifier header in `ProtocolsTable/Columns.tsx`
   - the `'SSO Login'` event-type message and `eventMessages` entry in `ActivityFeed/messages.ts`

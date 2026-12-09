@@ -29,6 +29,8 @@ export const getBadgeColorForActivityType = (type: string): BadgeColor => {
     case 'Password Changed':
       return 'mustard';
     case 'User Login':
+    // RIVULENT-FORK: an SSO sign-in is a login like any other.
+    case 'SSO Login':
       return 'neon-coral';
     case 'User Created':
       return 'sea-green';
