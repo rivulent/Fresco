@@ -557,7 +557,9 @@ Each row gets these rules, in order. Each is idempotent:
     `scripts/setup-database.ts`, and re-run until green. **Never run the script or `setup-database.ts`
     against a database.**
   - **Commit:** `DEV-23948 repair interview networks at startup`.
-- [ ] **SSO callback redirect and payload, by TDD.** Write the callback tests from Architecture → Fork
+- [x] **SSO callback redirect and payload, by TDD.** (jose resolves to its Web API build under jsdom,
+  so the tests mock `jwtVerify` and cover the route's handling of the verified payload. `/\host` is
+  refused too.) Write the callback tests from Architecture → Fork
   bugs, confirm the absolute-URL case fails, then fix the route. Commit:
   `DEV-23948 keep sso redirects within fresco`.
 - [ ] **Carry-forward record.** Update `RIVULENT_FORK.md` as in Architecture → Carry-forward record.
