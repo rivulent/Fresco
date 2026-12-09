@@ -469,7 +469,8 @@ Each row gets these rules, in order. Each is idempotent:
   `@codaco/network-exporters` (`pnpm --filter`). This includes the fork's `initialLayout`,
   `recordInitialLayout`, `edgeList` and `partitionByType` tests. Fix any fallout from upstream's
   `session.ts` rewrite as an extra commit.
-- [ ] **Piped-text tests.** Write the piped-text and `pipedData`-survives-reducers tests from
+- [x] **Piped-text tests.** (13 hook tests, including no provider, no session and live updates, plus
+  one real-store test through `addNode` and `updateEgo`; all green.) Write the piped-text and `pipedData`-survives-reducers tests from
   Architecture, run them, and commit: `DEV-23948 test piped text substitution`.
 - [ ] **Patched build.** Turbo-build and pack both packages.
   - Confirm each tarball's `package.json` says `11.0.0` / `4.0.0` with no `workspace:` specifiers.
