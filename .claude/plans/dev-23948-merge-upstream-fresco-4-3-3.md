@@ -562,7 +562,8 @@ Each row gets these rules, in order. Each is idempotent:
   refused too.) Write the callback tests from Architecture → Fork
   bugs, confirm the absolute-URL case fails, then fix the route. Commit:
   `DEV-23948 keep sso redirects within fresco`.
-- [ ] **Carry-forward record.** Update `RIVULENT_FORK.md` as in Architecture → Carry-forward record.
+- [x] **Carry-forward record.** (Also records the `-rivulent` tarball naming, the
+  `bundle-manifest.json` repoint, and the startup repair.) Update `RIVULENT_FORK.md` as in Architecture → Carry-forward record.
   Commit: `DEV-23948 record netlify deployment in fork notes`.
 - [ ] **Reset fix and dead code.** In Fresco:
   - confirm the existing `resetDatabase.test.ts` failure first

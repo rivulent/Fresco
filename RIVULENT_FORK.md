@@ -99,6 +99,9 @@ Each must work after a merge. The fork's commits since its last upstream base sh
 
 - **SSO login from the Network**
   - `app/auth/callback/route.ts`
+  - the callback only redirects within Fresco: `redirect` is honoured only when it is a same-origin
+    path (a single leading `/`, not `//` or `/\`), otherwise it goes to `/dashboard`. The JWT claims
+    are parsed with `zod/mini`, never cast.
   - multi-user login
   - the `SSO Login` activity event
   - `SSO_*` settings in `.env.example`
@@ -121,7 +124,33 @@ Each must work after a merge. The fork's commits since its last upstream base sh
 - **Docker image**
   - `FROM node:24-alpine` pin
   - publish to `ghcr.io/rivulent/fresco` from the fork's own workflow
-- **Vendored packages:** patched `@codaco/interview` and `@codaco/network-exporters` tarballs in
-  `vendor/`, built from `rivulent/network-canvas-monorepo` and wired in through `pnpm-workspace.yaml`
-  overrides.
+- **Vendored packages**
+  - patched `@codaco/interview` and `@codaco/network-exporters` tarballs in `vendor/`, built from
+    `rivulent/network-canvas-monorepo` (branch `rivulent/fresco-<version>`, cut from the upstream
+    release's tag, never upstream `main`) and wired in through `pnpm-workspace.yaml` overrides
+  - they keep upstream's version numbers so every range still matches, and are told apart by file
+    name only (`…-rivulent.tgz`). Upstream's same-version tarballs are deleted
+  - the `Dockerfile` copies the `-rivulent` interview tarball by name, and the root
+    `bundle-manifest.json` (which nothing reads today) names the `-rivulent` files
+- **Startup network repair:** `scripts/repair-interview-networks.ts` runs first in
+  `scripts/setup-database.ts`'s data-migration transaction. It replaces `null` networks with an empty
+  one, renames a legacy ego `_attributes` to `attributes`, and gives each `"empty"` ego id its own id.
+  Data repairs run at startup, never as Prisma migrations, because `prisma migrate deploy` only runs
+  when the schema differs.
 - **No data to Codaco:** see above.
+
+## Deployment
+
+- **Netlify.** The Netlify project `networks-fresco` is connected to `rivulent/Fresco` and builds
+  `main` for production with `build:platform`. That runs `scripts/setup-database.ts`, so schema
+  migrations and the startup data repairs run against the production database **at Netlify build
+  time**, before `next build`. Merging to `main` is deploying.
+- **Analytics backstop.** Set `DISABLE_ANALYTICS=true` in Netlify's environment. It is the backstop
+  that the Dockerfile's `ENV` provides for images, and the guard above holds without it.
+- **Previews never get the production database.** `DATABASE_URL` and `DATABASE_URL_UNPOOLED` must be
+  scoped to the Production context only. Upstream's `build:preview` (`scripts/build-preview.ts`)
+  migrates only a preview's own database, but a preview given production's would still serve the
+  branch's code against live data on a public URL.
+- **Docker hosts** pull `ghcr.io/rivulent/fresco`, and run the same `setup-database.ts` at startup
+  through `migrate-and-start.sh`. A server already on bundled MinIO keeps its current compose file;
+  upstream's Garage-based `docker-compose.prod.yml` needs a manual data move.
