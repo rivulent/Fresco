@@ -463,7 +463,9 @@ Each row gets these rules, in order. Each is idempotent:
   dropped, since nothing reads it.) `git switch -c rivulent/fresco-4.3.3`, then `git cherry-pick -x` `4661fb1c9`,
   `1057f1b9b`, `33fdd86b2`, `d7297d2d2` in that order. Resolve `Sociogram.tsx` and the `session.ts`
   imports as in Architecture.
-- [ ] **Package tests.** Run `typecheck` and `test` for `@codaco/interview` and
+- [x] **Package tests.** (18 upstream tests failed because `useSubstitutePipedText` needed a Redux
+  provider with a session. Fixed in `b3dceabc94`: it reads the store from context and substitutes
+  nothing without one. interview 2225 passed, network-exporters 114 passed, both typecheck clean.) Run `typecheck` and `test` for `@codaco/interview` and
   `@codaco/network-exporters` (`pnpm --filter`). This includes the fork's `initialLayout`,
   `recordInitialLayout`, `edgeList` and `partitionByType` tests. Fix any fallout from upstream's
   `session.ts` rewrite as an extra commit.
