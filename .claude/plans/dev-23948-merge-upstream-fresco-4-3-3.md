@@ -477,7 +477,7 @@ Each row gets these rules, in order. Each is idempotent:
   - Grep the packed `dist` for `withInitialLayoutVariables` and the piped-text substitution.
   - Copy them into Fresco as `vendor/codaco-interview-11.0.0-rivulent.tgz` and
     `vendor/codaco-network-exporters-4.0.0-rivulent.tgz`.
-- [ ] **Commit the tarballs.** In Fresco, on `dev-23948-merge-upstream-fresco-4-3-3`, commit only the two
+- [x] **Commit the tarballs.** In Fresco, on `dev-23948-merge-upstream-fresco-4-3-3`, commit only the two
   new tarballs: `DEV-23948 add rivulent builds of interview 11.0.0 and network-exporters 4.0.0`.
 
 ### Phase 2: Merge upstream v4.3.3 (one merge commit; nothing is committed until the last step)
