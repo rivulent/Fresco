@@ -431,7 +431,7 @@ Each row gets these rules, in order. Each is idempotent:
 
 ### Phase 1: Ship the Network fix, then rebuild the patched packages
 
-- [ ] **Get the ticket text.** Read DEV-23948 in ClickUp and reconcile any scope or deadline with this
+- [x] **Get the ticket text.** (User confirmed the ticket is already covered by this plan.) Read DEV-23948 in ClickUp and reconcile any scope or deadline with this
   plan. If ClickUp is still unreachable, ask the user to paste it.
 - [ ] **Network fix (ships now, independently).** In `/Users/ericping/Development/Rivulent/network`,
   create branch `dev-23948-fix-fresco-ego-attributes` from `main`. TDD:
