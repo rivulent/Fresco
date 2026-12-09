@@ -1,6 +1,6 @@
 # Merge upstream Fresco v4.3.3 into the Rivulent fork
 
-> Version: 3 | Created: 2026-12-04 | Status: revised
+> Version: 4 | Created: 2026-12-04 | Status: revised
 
 Ticket: DEV-23948. ClickUp was not reachable while this plan was written, so its contents come from the
 evaluation done in conversation, not from the ticket text. Read the ticket before Phase 1 and raise any
@@ -23,7 +23,7 @@ intact and working. `RIVULENT_FORK.md` is the full list:
 Done means all of the following:
 
 - The merge is on a PR into `rivulent/main`, and the Network fix PR is merged and deployed first.
-- The Docker image builds.
+- A production `next build` of the branch succeeds. Fresco runs only on Netlify; nobody uses Docker.
 - Typecheck, the unit suite and the catalog guards pass with zero failures.
 - Every fork string is translated into all nine shipped locales.
 - Every stored interview opens on 4.3.3. That includes:
@@ -56,8 +56,11 @@ Done means all of the following:
   peer range still matches. They are told apart by **file name** only:
   `codaco-interview-11.0.0-rivulent.tgz` and `codaco-network-exporters-4.0.0-rivulent.tgz`. Upstream's
   same-version tarballs are deleted so nothing can resolve to them.
-- **Keep the fork's `FROM node:24-alpine` pin.** Upstream still uses `node:lts-alpine`, which resolves
-  to Node 26 and has no corepack.
+- **Docker is retired (version 4).** The user confirmed nobody runs the Docker image; Fresco runs
+  only on Netlify. The `Dockerfile`, the `docker-compose.*.yml` files,
+  `.github/workflows/docker-publish.yml` and `__tests__/sourceMapUpload.test.ts` go back to upstream's
+  exact versions, so they never conflict again. The publish workflow is disabled in GitHub. Phase 2's
+  Dockerfile and compose resolutions, done before this decision, are undone in Phase 5.
 - **Never run migrations, `prisma migrate`, the startup repair, or the container's
   `migrate-and-start.sh` against any database.** The repair is written, tested with mocks and
   committed. It runs only when a deployment starts. Treat every database connection as production.
@@ -69,8 +72,7 @@ Done means all of the following:
   `networks-fresco`: PR #3 got a deploy preview from it. A push to `main` therefore triggers a
   production Netlify build. That build runs `pnpm build:platform`, which runs
   `scripts/setup-database.ts`, and with it the startup repair, against the production database
-  **during the build**. The GHCR image may also be pulled by Docker hosts; the user thought servers
-  auto-pull. Phase 6 confirms both.
+  **during the build**. Nothing pulls the GHCR image.
 - **The Network fix ships first and on its own.** It is compatible with the running 4.2.0: 4.2.0 reads
   `attributes` and today falls back to an empty network because of `_attributes`. Shipping it now also
   stops new `"empty"` ego IDs being created.
@@ -79,9 +81,6 @@ Done means all of the following:
   its context has. The merge brings upstream's `build:preview`, which migrates only a preview's own Neon
   branch. Until then the user confirms in Netlify that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are
   scoped to the Production context only. That check comes before any PR for this branch is opened.
-- **Existing servers on bundled MinIO keep their current compose file.** Upstream 4.3 moved
-  `docker-compose.prod.yml` to Garage. Moving a live server to it needs a manual data move, which is out
-  of scope.
 - **Fail loudly on unreadable stored data, as upstream does:** an unparseable `pipedData` refuses to
   open the interview. It never falls back to "no piped data", because skip logic driven by piped ego
   values would silently take the wrong branch.
@@ -609,10 +608,38 @@ Each row gets these rules, in order. Each is idempotent:
   - grep the `v4.2.0..v4.3.3` upstream diff for outbound paths
   - confirm `docker-publish.yml` carries no PostHog secrets
   - run `SKIP_ENV_VALIDATION=true pnpm vitest run --project units noCodacoAnalytics`
-- [ ] **Docker build.** Run `docker build .`, build only. Never `docker run` the image, because its
-  startup migrates. Confirm the runner stage:
-  - unpacks the `-rivulent` interview tarball
-  - sets `DISABLE_ANALYTICS=true` (`docker image inspect`)
+- [ ] **Retire Docker (version 4: nobody runs it).**
+  - **Restore upstream's files.** Run
+    `git checkout v4.3.3 -- Dockerfile docker-compose.prod.yml docker-compose.external-s3.yml docker-compose.uploadthing.yml .github/workflows/docker-publish.yml __tests__/sourceMapUpload.test.ts`.
+    Confirm `git diff --stat v4.3.3 HEAD -- <those six>` is empty, and
+    `git grep -n "RIVULENT-FORK" -- Dockerfile 'docker-compose.*' .github` finds nothing.
+  - **Leave the packages alone.** The `-rivulent` tarballs and the `pnpm-workspace.yaml` overrides stay:
+    Netlify installs through them. Upstream's Dockerfile naming upstream's tarball no longer matters.
+  - **Update `RIVULENT_FORK.md`:**
+    - In the guard table, replace the Image and Compose rows with one **Netlify environment** row:
+      `DISABLE_ANALYTICS=true` in the `networks-fresco` Production environment, a backstop that also
+      locks the Settings → Privacy switch read-only.
+    - Rewrite merge-checklist item 4: builds upload source maps whenever `POSTHOG_PERSONAL_API_KEY` and
+      `POSTHOG_PROJECT_ID` are set, so never set them on the Netlify site or as GitHub secrets on
+      the fork.
+    - Remove the "Docker image" customization and the "`Dockerfile` copies the `-rivulent` tarball"
+      bullet.
+    - In Deployment, drop the "Docker hosts" bullet and the Dockerfile reference in the analytics
+      backstop. Add a "Docker is retired" bullet: the Docker files are kept byte-identical to
+      upstream, so resolve any conflict in them by taking upstream's; the publish workflow is disabled
+      in GitHub; if it is ever re-enabled, first make sure no PostHog secret exists.
+  - **Check.** Run `pnpm typecheck` and the full units project, including upstream's restored
+    `sourceMapUpload` test and `noCodacoAnalytics`.
+  - **Commit:** `DEV-23948 retire docker artifacts in favour of netlify`.
+- [ ] **Disable the image publish workflow.** This is outward-facing, so confirm with the user first.
+  Run `gh workflow disable docker-publish.yml --repo rivulent/Fresco`. It should happen before PR #3 or
+  this PR merges; otherwise each merge spends a 20-minute build publishing an image nobody uses.
+- [ ] **Production build check.** Netlify previews won't build once the database variables are scoped
+  to Production (`netlify-should-build.sh` skips them), so the build is checked locally. Ask the user
+  before running `SKIP_ENV_VALIDATION=true pnpm build:branch-preview` (`prisma generate` and
+  `next build`, with no database), because the global rules forbid build commands without approval.
+  Run it only with their go-ahead, or have them run it and paste the result. It must finish without
+  errors.
 - [ ] **Preview safety gate.** Before anything for this branch is pushed, the user confirms in Netlify
   (`networks-fresco` → Environment variables) that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are
   scoped to Production only. If they aren't, stop: this PR's preview would serve 4.3.3 against
@@ -630,14 +657,12 @@ Each row gets these rules, in order. Each is idempotent:
 - [ ] **Before.**
   - Confirm the Network fix PR is merged and deployed. Confirm the newest Network-created Fresco
     interview has `attributes` and no `_attributes` (a key-presence count, read-only).
-  - Confirm Netlify `networks-fresco` deploys production from `rivulent/main`. Also confirm whether any
-    Docker host pulls `ghcr.io/rivulent/fresco`; if so, it keeps its current compose file (MinIO).
+  - Confirm Netlify `networks-fresco` deploys production from `rivulent/main`.
   - Set `DISABLE_ANALYTICS=true` in Netlify's Production environment.
   - Take a Neon branch or snapshot of `neondb` as the rollback point.
   - Re-run the read-only counts (agent, with the user's go-ahead) and record them here.
 - [ ] **Deploy Fresco.** Merge the Fresco PR. Netlify's production build runs `setup-database.ts`
-  before `next build`. In the **Netlify deploy log**, and in each Docker host's startup log if any,
-  check for:
+  before `next build`. In the **Netlify deploy log**, check for:
   - the `Network repair:` summary line
   - the `Categorical migration:` line
   - any `Skipping interview` warning, which needs investigating
@@ -649,9 +674,8 @@ Each row gets these rules, in order. Each is idempotent:
   - Run a CSV export.
   - Sign in through SSO from Network.
   - In browser dev tools, confirm no request goes to `ph-relay.networkcanvas.com` or `*.posthog.com`.
-- [ ] **Rollback, if needed.** Use Netlify "Publish deploy" on the last 4.2.0 production deploy. For
-  Docker hosts, redeploy the previous `ghcr.io/rivulent/fresco` tag. Repaired rows are still readable
-  by 4.2.0, and the schema didn't change. Restore the Neon branch only if data is wrong, never
+- [ ] **Rollback, if needed.** Use Netlify "Publish deploy" on the last 4.2.0 production deploy.
+  Repaired rows are still readable by 4.2.0, and the schema didn't change. Restore the Neon branch only if data is wrong, never
   routinely.
 
 ### Phase 7: Punch List
@@ -706,7 +730,7 @@ Each row gets these rules, in order. Each is idempotent:
 - `FrescoInterviewServiceTest`: the inserted ego JSON has `attributes: {}` and no `_attributes`. The
   existing piped-data and expiry tests are unchanged.
 
-**Manual QA (the user, against a local Docker stack with its own throwaway Postgres, not run by the agent)**
+**Manual QA (the user, against a local `pnpm dev` instance with its own throwaway Postgres, not run by the agent)**
 
 1. A fresh setup-wizard deployment on the new image starts, and its log shows the `Network repair:`
    line.
@@ -750,5 +774,6 @@ Effort: about 2–2.5 working days, plus the user's release window.
 | Version | Date | Summary |
 |---------|------|---------|
 | 1 | 2026-12-04 | Initial blueprint |
+| 4 | 2026-12-09 | The user confirmed nobody uses Docker. The changes: <ul><li>The Docker build check is replaced by a "Retire Docker" step: the Docker files and the source-map test go back to upstream's exact versions, and the Docker items leave `RIVULENT_FORK.md`.</li><li>A step to disable the GHCR publish workflow is added.</li><li>A local production `next build` replaces the image build as the build check.</li><li>The MinIO, Docker-host and image-rollback items are removed.</li></ul> |
 | 3 | 2026-12-09 | Second fresh review. The changes: <ul><li>Deployment is Netlify (`networks-fresco`), which runs the repair at build time. The runbook, rollback and analytics backstop are rewritten for it.</li><li>A preview-safety gate is added, because the fork's previews run `build:platform`.</li><li>The Network fix moves to Phase 1 as an independent, 4.2.0-compatible release.</li><li>An SSO callback open-redirect fix and a `RIVULENT_FORK.md` Netlify section are added.</li><li>Network's direct DB writes are verified compatible (no upstream schema changes); 2FA is verified not to affect SSO.</li><li>Null networks are verified unable to recur.</li></ul> |
 | 2 | 2026-12-09 | Fresh review. The changes: <ul><li>The data-only Prisma migration (which the migrate-diff gate would never run) is replaced by a startup repair that also fixes null networks and regenerates `"empty"` ego IDs.</li><li>The no-data-to-Codaco guard is added, landed first in PR #3, with its own merge resolutions.</li><li>15 verified conflicts, plus the compose and PostHog-secrets resolutions.</li><li>The `bundle-manifest.json` step is dropped.</li><li>A control build on Node 24.18.0, piped-text tests, a lint overlay and `git rerere` are added.</li><li>Production counts are recorded.</li><li>Auto-pull deploy order, a release runbook and a risk register are added.</li></ul> |
