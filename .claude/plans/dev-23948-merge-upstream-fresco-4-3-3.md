@@ -603,7 +603,7 @@ Each row gets these rules, in order. Each is idempotent:
   - Run the full units project; it must pass with zero failures, including both baseline failures.
 - [x] **Lint overlay.** (No errors. The monorepo pre-commit hook reformatted 8 fork files, brought back here. The only fork-owned warning was the non-exhaustive switch in `applyPipedEgoAttributes`; the other 10 warnings in fork-touched files are on upstream lines.) Run it as in Architecture → Lint, and fix every finding in Fresco. Commit any
   fixes: `DEV-23948 fix lint findings in fork code`.
-- [ ] **knip.** Run `pnpm knip` and resolve every finding the fork owns. Leave findings that are
+- [x] **knip.** (Fork finding fixed: `PipedDataSchema` no longer exported. Left for the PR: six `vendor/vitest-config` files, `CreateInterviewErrorType`, and six config hints from upstream's unchanged `knip.config.ts`.) Run `pnpm knip` and resolve every finding the fork owns. Leave findings that are
   upstream's own (`vendor/vitest-config` files, `CreateInterviewErrorType`) and list them in the PR.
 - [ ] **Codaco egress review** (the `RIVULENT_FORK.md` checklist):
   - grep the `v4.2.0..v4.3.3` upstream diff for outbound paths

@@ -9,7 +9,7 @@ import { z } from 'zod/mini';
  * an interview, and injected into `session.network.pipedData` when the
  * interview loads — the only place the interview engine reads it from.
  */
-export const PipedDataSchema = z.record(
+const PipedDataSchema = z.record(
   z.string(),
   z.union([z.string(), z.number(), z.boolean(), z.null()]),
 );
