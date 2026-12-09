@@ -5,9 +5,14 @@ import 'server-only';
 import { type z } from 'zod';
 
 import { env } from '~/env';
-import { UNCONFIGURED_TIMEOUT } from '~/fresco.config';
+import {
+  POSTHOG_API_KEY,
+  POSTHOG_PROXY_HOST,
+  UNCONFIGURED_TIMEOUT,
+} from '~/fresco.config';
 import { safeCacheTag } from '~/lib/cache';
 import { prisma } from '~/lib/db';
+import { isCodacoAnalyticsDestination } from '~/lib/rivulent/codacoAnalytics';
 import {
   type AppSetting,
   appSettingPreprocessedSchema,
@@ -113,6 +118,12 @@ export async function getInstallationId() {
 // Unique fetcher for disableAnalytics, which defers to the environment variable
 // if set, and otherwise fetches from the database
 export async function getDisableAnalytics() {
+  // RIVULENT-FORK: analytics are always off while the destination is Codaco,
+  // whatever the setting or environment says. See RIVULENT_FORK.md.
+  if (isCodacoAnalyticsDestination(POSTHOG_API_KEY, POSTHOG_PROXY_HOST)) {
+    return true;
+  }
+
   if (env.DISABLE_ANALYTICS) {
     return env.DISABLE_ANALYTICS;
   }

@@ -61,6 +61,10 @@ WORKDIR /app
 # Set production environment variables
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+# RIVULENT-FORK: a backstop only. The code refuses to report to Codaco
+# whatever this says (lib/rivulent/codacoAnalytics.ts); this also locks the
+# Settings → Privacy switch read-only. See RIVULENT_FORK.md.
+ENV DISABLE_ANALYTICS=true
 ENV PORT=3000
 
 # Create user and group in a single layer

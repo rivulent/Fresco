@@ -11,7 +11,7 @@ import { getAdmittedSession } from '~/lib/auth/guards';
 import { safeRevalidateTag } from '~/lib/cache';
 import { prisma } from '~/lib/db';
 import { captureEvent, flushPostHog } from '~/lib/posthog-server';
-import { getAppSetting, getDisableAnalytics } from '~/queries/appSettings';
+import { getAppSetting } from '~/queries/appSettings';
 import {
   getInterviewById,
   type GetInterviewByIdQuery,
@@ -137,9 +137,6 @@ async function InterviewContent({
     mapInterviewPayload(interview);
 
   const installationId = (await getAppSetting('installationId')) ?? 'unknown';
-  // Use the same helper as the rest of the app, so a DISABLE_ANALYTICS
-  // environment override also opts the interview runtime out of telemetry.
-  const disableAnalytics = (await getDisableAnalytics()) ?? false;
 
   return (
     <InterviewClient
@@ -148,7 +145,6 @@ async function InterviewContent({
       initialStep={initialStep}
       initialSyncRevision={initialSyncRevision}
       installationId={installationId}
-      disableAnalytics={disableAnalytics}
     />
   );
 }

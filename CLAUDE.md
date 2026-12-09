@@ -1,5 +1,11 @@
 # CLAUDE.md — Fresco
 
+> **RIVULENT-FORK:** this checkout is Rivulent's fork, not the upstream
+> monorepo. Read `RIVULENT_FORK.md` before any upstream merge or upgrade. It
+> lists the customizations that must be carried forward, including the
+> non-negotiable rule that **no data is ever sent to Codaco**. The rest of
+> this file is upstream's, and describes upstream's own workflow.
+
 Guidance for Claude Code and Codex working in `apps/fresco`. The repository-wide
 rules in the root `CLAUDE.md` apply here too; this file covers only what is
 specific to this app.
