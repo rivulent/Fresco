@@ -2,10 +2,10 @@ import * as jose from 'jose';
 import { type NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod/mini';
 
+import { env } from '~/env';
 import { addEvent } from '~/lib/activityFeed';
 import { createSessionCookie } from '~/lib/auth/session';
 import { prisma } from '~/lib/db';
-import { env } from '~/env';
 
 /**
  * SSO Callback Route
@@ -135,7 +135,10 @@ export async function GET(request: NextRequest) {
       void addEvent(
         'User Created',
         `SSO user ${finalUsername} created via Rivulent`,
-        { kind: 'userCreated', values: { username: finalUsername, target: finalUsername } },
+        {
+          kind: 'userCreated',
+          values: { username: finalUsername, target: finalUsername },
+        },
       );
     }
 
@@ -143,11 +146,10 @@ export async function GET(request: NextRequest) {
     await createSessionCookie(user.id);
 
     // 6. Log the SSO login
-    void addEvent(
-      'SSO Login',
-      `User ${user.username} logged in via SSO`,
-      { kind: 'ssoLogin', values: { username: user.username } },
-    );
+    void addEvent('SSO Login', `User ${user.username} logged in via SSO`, {
+      kind: 'ssoLogin',
+      values: { username: user.username },
+    });
 
     // 7. Redirect to requested page or dashboard
     return NextResponse.redirect(new URL(redirectTo, request.url));

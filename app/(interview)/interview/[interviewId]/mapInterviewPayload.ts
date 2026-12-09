@@ -4,12 +4,11 @@ import {
   type ResolvedAsset,
 } from '@codaco/interview/contract';
 import { COMPATIBLE_PROTOCOL_SCHEMA_VERSION } from '@codaco/interview/protocol-schema-version';
+import { applyPipedEgoAttributes } from '~/app/(interview)/interview/[interviewId]/applyPipedEgoAttributes';
 import { parseStoredInterviewSession } from '~/lib/db/storedInterviewSession';
 import { parseStoredPipedData, type PipedData } from '~/lib/db/storedPipedData';
 import { parseStoredProtocol } from '~/lib/db/storedProtocol';
 import type { GetInterviewByIdQuery } from '~/queries/interviews';
-
-import { applyPipedEgoAttributes } from '~/app/(interview)/interview/[interviewId]/applyPipedEgoAttributes';
 
 type MappedInterview =
   | {
@@ -105,9 +104,7 @@ export function mapInterviewPayload(
   // endpoint cannot drop them; the interview engine reads them from the network.
   const network: InterviewPayload['session']['network'] & {
     pipedData?: PipedData;
-  } = pipedData
-    ? { ...networkWithPipedEgo, pipedData }
-    : networkWithPipedEgo;
+  } = pipedData ? { ...networkWithPipedEgo, pipedData } : networkWithPipedEgo;
 
   const payload: InterviewPayload = {
     session: {

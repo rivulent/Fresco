@@ -38,7 +38,9 @@ vi.mock('next/server', () => ({ connection: () => Promise.resolve() }));
 
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
 
-vi.mock('next/headers', () => ({ headers: () => Promise.resolve(new Headers()) }));
+vi.mock('next/headers', () => ({
+  headers: () => Promise.resolve(new Headers()),
+}));
 
 vi.mock('posthog-node', () => ({ PostHog: MockPostHogNode }));
 
@@ -58,9 +60,8 @@ vi.mock('posthog-js', () => ({
 
 describe('isCodacoAnalyticsDestination', () => {
   it("recognises Codaco's relay and project key", async () => {
-    const { isCodacoAnalyticsDestination } = await import(
-      '~/lib/rivulent/codacoAnalytics'
-    );
+    const { isCodacoAnalyticsDestination } =
+      await import('~/lib/rivulent/codacoAnalytics');
 
     expect(
       isCodacoAnalyticsDestination(CODACO_POSTHOG_API_KEY, CODACO_POSTHOG_HOST),
@@ -68,9 +69,8 @@ describe('isCodacoAnalyticsDestination', () => {
   });
 
   it("recognises Codaco's project key sent straight to PostHog", async () => {
-    const { isCodacoAnalyticsDestination } = await import(
-      '~/lib/rivulent/codacoAnalytics'
-    );
+    const { isCodacoAnalyticsDestination } =
+      await import('~/lib/rivulent/codacoAnalytics');
 
     expect(
       isCodacoAnalyticsDestination(
@@ -81,9 +81,8 @@ describe('isCodacoAnalyticsDestination', () => {
   });
 
   it('recognises any networkcanvas.com host, whatever the key', async () => {
-    const { isCodacoAnalyticsDestination } = await import(
-      '~/lib/rivulent/codacoAnalytics'
-    );
+    const { isCodacoAnalyticsDestination } =
+      await import('~/lib/rivulent/codacoAnalytics');
 
     expect(
       isCodacoAnalyticsDestination(
@@ -100,9 +99,8 @@ describe('isCodacoAnalyticsDestination', () => {
   });
 
   it('treats a host it cannot parse as Codaco, failing closed', async () => {
-    const { isCodacoAnalyticsDestination } = await import(
-      '~/lib/rivulent/codacoAnalytics'
-    );
+    const { isCodacoAnalyticsDestination } =
+      await import('~/lib/rivulent/codacoAnalytics');
 
     expect(isCodacoAnalyticsDestination('phc_someone_else', 'not a url')).toBe(
       true,
@@ -110,9 +108,8 @@ describe('isCodacoAnalyticsDestination', () => {
   });
 
   it('does not flag an unrelated destination', async () => {
-    const { isCodacoAnalyticsDestination } = await import(
-      '~/lib/rivulent/codacoAnalytics'
-    );
+    const { isCodacoAnalyticsDestination } =
+      await import('~/lib/rivulent/codacoAnalytics');
 
     expect(
       isCodacoAnalyticsDestination(
@@ -136,20 +133,21 @@ describe('the shipped configuration', () => {
     delete mockEnv.DISABLE_ANALYTICS;
     mockEnv.INSTALLATION_ID = 'install-123';
     // The stored setting says analytics are on, as it does by default.
-    mockFindUnique.mockResolvedValue({ key: 'disableAnalytics', value: 'false' });
+    mockFindUnique.mockResolvedValue({
+      key: 'disableAnalytics',
+      value: 'false',
+    });
   });
 
-  it("points at Codaco, so every guard below is live", async () => {
-    const { POSTHOG_API_KEY, POSTHOG_PROXY_HOST } = await import(
-      '~/fresco.config'
-    );
-    const { isCodacoAnalyticsDestination } = await import(
-      '~/lib/rivulent/codacoAnalytics'
-    );
+  it('points at Codaco, so every guard below is live', async () => {
+    const { POSTHOG_API_KEY, POSTHOG_PROXY_HOST } =
+      await import('~/fresco.config');
+    const { isCodacoAnalyticsDestination } =
+      await import('~/lib/rivulent/codacoAnalytics');
 
-    expect(isCodacoAnalyticsDestination(POSTHOG_API_KEY, POSTHOG_PROXY_HOST)).toBe(
-      true,
-    );
+    expect(
+      isCodacoAnalyticsDestination(POSTHOG_API_KEY, POSTHOG_PROXY_HOST),
+    ).toBe(true);
   });
 
   it('reports analytics disabled to the app, whatever the setting says', async () => {
@@ -159,9 +157,8 @@ describe('the shipped configuration', () => {
   });
 
   it('reports analytics disabled to the instrumentation hooks, whatever the setting says', async () => {
-    const { isAnalyticsDisabledUncached } = await import(
-      '~/lib/posthog-server'
-    );
+    const { isAnalyticsDisabledUncached } =
+      await import('~/lib/posthog-server');
 
     await expect(isAnalyticsDisabledUncached()).resolves.toBe(true);
   });
@@ -174,9 +171,8 @@ describe('the shipped configuration', () => {
   });
 
   it('sends nothing from server-side capture', async () => {
-    const { captureEvent, captureException } = await import(
-      '~/lib/posthog-server'
-    );
+    const { captureEvent, captureException } =
+      await import('~/lib/posthog-server');
 
     await captureEvent('Protocol Installed', { protocol: 'a protocol' });
     await captureException(new Error('boom'));
@@ -185,9 +181,8 @@ describe('the shipped configuration', () => {
   });
 
   it('never initialises posthog-js in the browser, even when told to start', async () => {
-    const { captureClientEvent, startPostHog } = await import(
-      '~/lib/posthog-client'
-    );
+    const { captureClientEvent, startPostHog } =
+      await import('~/lib/posthog-client');
 
     await startPostHog('install-123');
     captureClientEvent('anything');

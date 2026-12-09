@@ -601,7 +601,7 @@ Each row gets these rules, in order. Each is idempotent:
   - Run `pnpm typecheck`; resolve every error. Delete a stale `tsconfig.tsbuildinfo` before trusting a
     confusing result.
   - Run the full units project; it must pass with zero failures, including both baseline failures.
-- [ ] **Lint overlay.** Run it as in Architecture → Lint, and fix every finding in Fresco. Commit any
+- [x] **Lint overlay.** (No errors. The monorepo pre-commit hook reformatted 8 fork files, brought back here. The only fork-owned warning was the non-exhaustive switch in `applyPipedEgoAttributes`; the other 10 warnings in fork-touched files are on upstream lines.) Run it as in Architecture → Lint, and fix every finding in Fresco. Commit any
   fixes: `DEV-23948 fix lint findings in fork code`.
 - [ ] **knip.** Run `pnpm knip` and resolve every finding the fork owns. Leave findings that are
   upstream's own (`vendor/vitest-config` files, `CreateInterviewErrorType`) and list them in the PR.

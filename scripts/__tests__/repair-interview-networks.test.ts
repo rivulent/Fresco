@@ -7,7 +7,8 @@ import {
   repairNetwork,
 } from '~/scripts/repair-interview-networks';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 function healthyNetwork() {
   return {
@@ -142,9 +143,9 @@ describe('repairNetwork', () => {
       { ...healthyNetwork(), ego: { _uid: 'ego-1', _attributes: [] } },
       { ...healthyNetwork(), ego: { _uid: 'empty', attributes: {} } },
     ]) {
-      expect(
-        NcNetworkSchema.safeParse(repaired(input).network).success,
-      ).toBe(true);
+      expect(NcNetworkSchema.safeParse(repaired(input).network).success).toBe(
+        true,
+      );
     }
   });
 });
@@ -165,9 +166,9 @@ function makeMockPrisma(): MockPrisma {
   return {
     interview: {
       findMany: vi.fn().mockResolvedValue([]),
-      update: vi.fn<(args: UpdateArgs) => Promise<unknown>>().mockResolvedValue(
-        {},
-      ),
+      update: vi
+        .fn<(args: UpdateArgs) => Promise<unknown>>()
+        .mockResolvedValue({}),
     },
   };
 }

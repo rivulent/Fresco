@@ -46,9 +46,13 @@ function coerceToVariable(
       );
       return option?.value;
     }
-    default:
-      return undefined;
+    case 'categorical':
+    case 'datetime':
+    case 'layout':
+    case 'location':
+      break;
   }
+  return undefined;
 }
 
 /**

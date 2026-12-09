@@ -203,7 +203,10 @@ const unreadableContext = {
   // RIVULENT-FORK: piped text. See RIVULENT_FORK.md.
   pipedData: 'interview.load.pipedDataUnreadable',
 } satisfies Record<
-  Extract<ReturnType<typeof mapInterviewPayload>, { success: false }>['unreadable'],
+  Extract<
+    ReturnType<typeof mapInterviewPayload>,
+    { success: false }
+  >['unreadable'],
   string
 >;
 
