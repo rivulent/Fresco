@@ -433,7 +433,8 @@ Each row gets these rules, in order. Each is idempotent:
 
 - [x] **Get the ticket text.** (User confirmed the ticket is already covered by this plan.) Read DEV-23948 in ClickUp and reconcile any scope or deadline with this
   plan. If ClickUp is still unreachable, ask the user to paste it.
-- [ ] **Network fix (ships now, independently).** In `/Users/ericping/Development/Rivulent/network`,
+- [x] **Network fix (ships now, independently).** (Commit `5963c7a`, pushed to Bitbucket
+  `rivulent/network`; the user opens the PR there.) In `/Users/ericping/Development/Rivulent/network`,
   create branch `dev-23948-fix-fresco-ego-attributes` from `main`. TDD:
   - add a test to `tests/Unit/Services/Fresco/FrescoInterviewServiceTest.php` asserting the inserted
     `network` ego has `attributes` encoded as a JSON object (`{}`) and no `_attributes`
