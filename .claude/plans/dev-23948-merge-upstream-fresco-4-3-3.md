@@ -445,7 +445,7 @@ Each row gets these rules, in order. Each is idempotent:
   - commit: `DEV-23948 write fresco ego attributes under the schema key`
   - with the user's confirmation, push and open its PR, noting that it is compatible with the running
     Fresco 4.2.0 and should deploy now
-- [ ] **Check PR #3.** Confirm the guard PR (https://github.com/rivulent/Fresco/pull/3) is merged, or
+- [x] **Check PR #3.** (2026-12-09: open, no reviews or requested changes.) Confirm the guard PR (https://github.com/rivulent/Fresco/pull/3) is merged, or
   still open with no requested changes. Either way this branch already carries it.
 - [ ] **Control build.** In `/Users/ericping/Development/Rivulent/network-canvas-monorepo`:
   - `nvm use` (`v24.18.0`)
