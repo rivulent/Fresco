@@ -71,6 +71,9 @@ unchanged. That keeps the guard out of their way at merge time.
 4. **Keep the build from uploading to Codaco.** Upstream's publish workflow uploads source maps to
    Codaco's PostHog when `POSTHOG_PERSONAL_API_KEY` and `POSTHOG_PROJECT_ID` are set. Never add those
    secrets to the fork's repository, and keep the fork's own `.github/workflows/docker-publish.yml`.
+   Upstream's `__tests__/sourceMapUpload.test.ts` asserts the publisher passes both secrets. The fork
+   inverts that one test so it fails if they come back. Re-invert it whenever a merge restores
+   upstream's version.
 5. **Run the guard tests.** Both must pass:
 
    ```bash

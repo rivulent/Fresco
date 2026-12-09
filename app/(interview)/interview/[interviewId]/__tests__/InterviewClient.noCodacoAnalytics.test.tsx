@@ -68,6 +68,7 @@ describe('InterviewClient', () => {
         initialStep={0}
         initialSyncRevision={0}
         installationId="install-123"
+        catalog={{ locale: 'en', messages: {} }}
       />,
     );
 

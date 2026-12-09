@@ -65,19 +65,14 @@ describe('Fresco source-map upload', () => {
     expect(nextConfig).toContain('deleteAfterUpload: true');
   });
 
-  it('has the publisher workflow pass both secrets to the image build', () => {
-    // The last link in the chain: turbo keeps the credentials in the cache key,
-    // next.config.ts gates on them, the Dockerfile mounts them, and this is
-    // what supplies them. Drop this and the other three change nothing.
-    expect(publisher).toContain(
-      'posthog_personal_api_key=${{ secrets.POSTHOG_PERSONAL_API_KEY }}',
-    );
-    expect(publisher).toContain(
-      'posthog_project_id=${{ secrets.POSTHOG_PROJECT_ID }}',
-    );
-    // `secrets:`, not `build-args:` — a build arg would be readable in the
-    // published image's layer history.
-    expect(publisher).toMatch(/^\s+secrets: \|$/m);
-    expect(publisher).not.toMatch(/build-args:[\s\S]{0,120}POSTHOG/);
+  // RIVULENT-FORK: upstream asserts the publisher supplies both secrets. The
+  // fork asserts the opposite: an upload would send the fork's source maps to
+  // Codaco's PostHog project, and no data is ever sent to Codaco. With no
+  // credentials the Dockerfile's `-s` test takes the plain-build arm. See
+  // RIVULENT_FORK.md.
+  it('never has the publisher workflow pass PostHog credentials', () => {
+    expect(publisher).not.toMatch(/POSTHOG_[A-Z_]+/);
+    expect(publisher).not.toMatch(/posthog_(personal_api_key|project_id)/);
+    expect(publisher).not.toMatch(/^\s+secrets: \|$/m);
   });
 });

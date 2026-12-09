@@ -136,7 +136,7 @@ describe('mapInterviewPayload', () => {
 
     // Piped ego values can drive skip logic, so opening without them would
     // silently take the wrong branch.
-    it.each<[string, unknown]>([
+    it.each<[string, Source['pipedData']]>([
       ['a nested object value', { participantFirstName: { first: 'Ada' } }],
       ['an array', ['Ada']],
       ['a scalar', 'Ada'],

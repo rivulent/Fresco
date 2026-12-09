@@ -1,8 +1,7 @@
 import type { InterviewPayload } from '@codaco/interview/contract';
-import type { GetInterviewByIdQuery } from '~/queries/interviews';
+import type { Codebook } from '@codaco/protocol-validation';
 import type { PipedData } from '~/lib/db/storedPipedData';
 
-type Codebook = NonNullable<GetInterviewByIdQuery>['protocol']['codebook'];
 type EgoVariable = NonNullable<
   NonNullable<Codebook['ego']>['variables']
 >[string];

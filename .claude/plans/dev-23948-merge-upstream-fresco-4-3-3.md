@@ -597,7 +597,7 @@ Each row gets these rules, in order. Each is idempotent:
 
 ### Phase 5: Verification
 
-- [ ] **Fresco checks.**
+- [x] **Fresco checks.** (Typecheck errors in three fork files after the merge: the stored codebook is now raw JSON, so `applyPipedEgoAttributes` types it from `@codaco/protocol-validation`, plus two test fixes. The only unit failure was upstream's publisher-secrets assertion, now inverted for the fork.)
   - Run `pnpm typecheck`; resolve every error. Delete a stale `tsconfig.tsbuildinfo` before trusting a
     confusing result.
   - Run the full units project; it must pass with zero failures, including both baseline failures.
