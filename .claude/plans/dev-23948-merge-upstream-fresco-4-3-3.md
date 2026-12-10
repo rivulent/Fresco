@@ -608,7 +608,7 @@ Each row gets these rules, in order. Each is idempotent:
   - grep the `v4.2.0..v4.3.3` upstream diff for outbound paths
   - confirm `docker-publish.yml` carries no PostHog secrets
   - run `SKIP_ENV_VALIDATION=true pnpm vitest run --project units noCodacoAnalytics`
-- [ ] **Retire Docker (version 4: nobody runs it).**
+- [x] **Retire Docker (version 4: nobody runs it).** (The six files are byte-identical to `v4.3.3` and carry no markers. Typecheck is clean; units 884/884.)
   - **Restore upstream's files.** Run
     `git checkout v4.3.3 -- Dockerfile docker-compose.prod.yml docker-compose.external-s3.yml docker-compose.uploadthing.yml .github/workflows/docker-publish.yml __tests__/sourceMapUpload.test.ts`.
     Confirm `git diff --stat v4.3.3 HEAD -- <those six>` is empty, and

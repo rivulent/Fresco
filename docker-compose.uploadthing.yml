@@ -50,8 +50,7 @@ services:
       - fresco_network
 
   fresco:
-    # RIVULENT-FORK: the fork's own image; upstream's has none of the fork's code.
-    image: 'ghcr.io/rivulent/fresco:latest'
+    image: 'ghcr.io/complexdatacollective/fresco:latest'
     depends_on:
       postgres:
         condition: service_healthy
@@ -64,9 +63,6 @@ services:
       # FRESCO_DOMAIN is the only place the deployment domain is set; the app's
       # public URL is derived from it here (overrides any PUBLIC_URL in .env).
       PUBLIC_URL: https://${FRESCO_DOMAIN}
-      # RIVULENT-FORK: a backstop only; the code never reports to Codaco
-      # whatever this says. See RIVULENT_FORK.md.
-      DISABLE_ANALYTICS: 'true'
     labels:
       - 'traefik.enable=true'
       - 'traefik.http.middlewares.fresco-hsts.headers.stsseconds=63072000'

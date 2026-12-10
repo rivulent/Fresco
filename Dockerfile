@@ -1,6 +1,4 @@
-# Pinned to Node 24: `lts` now resolves to Node 26, and Node 25+ no longer
-# bundles corepack, which the stages below rely on to provide pnpm.
-FROM node:24-alpine AS base
+FROM node:lts-alpine AS base
 
 # Install dependencies only when needed
 FROM base AS deps
@@ -83,10 +81,6 @@ WORKDIR /app
 # Set production environment variables
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
-# RIVULENT-FORK: a backstop only. The code refuses to report to Codaco
-# whatever this says (lib/rivulent/codacoAnalytics.ts); this also locks the
-# Settings → Privacy switch read-only. See RIVULENT_FORK.md.
-ENV DISABLE_ANALYTICS=true
 ENV PORT=3000
 
 # Create user and group in a single layer
@@ -173,15 +167,14 @@ RUN --mount=type=cache,target=/root/.npm \
       "@t3-oss/env-nextjs@$(V @t3-oss/env-nextjs)" \
       "/tmp/vendor/codaco-protocol-validation-15.0.0.tgz" \
       "@codaco/shared-consts@$(LV @codaco/shared-consts)"; \
-    cp /tmp/vendor/codaco-interview-11.0.0-rivulent.tgz /tmp/codaco-interview-vendored.tgz; \
+    cp /tmp/vendor/codaco-interview-11.0.0.tgz /tmp/codaco-interview-vendored.tgz; \
     mkdir -p /tmp/interview-pack /tmp/runtime/node_modules/@codaco; \
     tar xzf /tmp/codaco-interview-*.tgz -C /tmp/interview-pack; \
     mv /tmp/interview-pack/package /tmp/runtime/node_modules/@codaco/interview; \
     ( cd /tmp/runtime/node_modules && tar cf - . ) | ( cd /app/node_modules && tar xf - ); \
     chown -R nextjs:nodejs /app/node_modules; \
     cd /app && rm -rf /tmp/runtime /root/.cache /tmp/package.json \
-      /tmp/pnpm-lock.yaml /tmp/interview-pack /tmp/codaco-interview-*.tgz \
-      /tmp/vendor
+      /tmp/pnpm-lock.yaml /tmp/interview-pack /tmp/codaco-interview-*.tgz
 
 # Switch to non-root user
 USER nextjs
