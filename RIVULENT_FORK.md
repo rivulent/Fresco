@@ -132,6 +132,9 @@ Each must work after a merge. The fork's commits since its last upstream base sh
   one, renames a legacy ego `_attributes` to `attributes`, and gives each `"empty"` ego id its own id.
   Data repairs run at startup, never as Prisma migrations, because `prisma migrate deploy` only runs
   when the schema differs.
+- **Next.js security pin:** `package.json` pins `"next": "~16.4.6"` (upstream 4.3.3 has `^16.4.0`,
+  which locked 16.4.2 and is affected by seven advisories fixed in 16.4.5). On the next merge, take
+  upstream's range once it resolves to a patched release.
 - **No data to Codaco:** see above.
 
 ## Deployment

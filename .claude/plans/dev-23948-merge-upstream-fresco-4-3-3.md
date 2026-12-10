@@ -631,10 +631,12 @@ Each row gets these rules, in order. Each is idempotent:
   - **Check.** Run `pnpm typecheck` and the full units project, including upstream's restored
     `sourceMapUpload` test and `noCodacoAnalytics`.
   - **Commit:** `DEV-23948 retire docker artifacts in favour of netlify`.
-- [ ] **Disable the image publish workflow.** This is outward-facing, so confirm with the user first.
+- [x] **Disable the image publish workflow.** (2026-12-09: `disabled_manually`.) This is outward-facing, so confirm with the user first.
   Run `gh workflow disable docker-publish.yml --repo rivulent/Fresco`. It should happen before PR #3 or
   this PR merges; otherwise each merge spends a 20-minute build publishing an image nobody uses.
-- [ ] **Production build check.** Netlify previews won't build once the database variables are scoped
+- [x] **Production build check.** (The first run stopped on Next.js 16.4.2's security advisories after
+  compiling. Next was pinned to `~16.4.6`, fixed in 16.4.5; the build then passed, and so did typecheck
+  and units 884/884.) Netlify previews won't build once the database variables are scoped
   to Production (`netlify-should-build.sh` skips them), so the build is checked locally. Ask the user
   before running `SKIP_ENV_VALIDATION=true pnpm build:branch-preview` (`prisma generate` and
   `next build`, with no database), because the global rules forbid build commands without approval.
