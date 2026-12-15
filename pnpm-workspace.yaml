@@ -31,10 +31,15 @@ allowBuilds:
 # Keep security-sensitive transitives on patched versions when upstream
 # manifests still pin vulnerable releases.
 overrides:
-  # Rivulent fork with piped text substitution support
-  '@codaco/interview': 'file:vendor/codaco-interview-9.1.0.tgz'
-  # Rivulent fork: every codebook edge type exports an edge list, even if empty
-  '@codaco/network-exporters': 'file:vendor/codaco-network-exporters-3.0.0.tgz'
+  # Packages changed since fresco@4.3.2 (and their dependents), bundled by the hotfix lane (local tarballs).
+  '@codaco/fresco-ui@>=8.0.0-0': 'file:vendor/codaco-fresco-ui-8.1.0.tgz'
+  # RIVULENT-FORK: interview 11.0.0 rebuilt with piped text and initial sociogram layout (see RIVULENT_FORK.md).
+  '@codaco/interview@>=11.0.0-0': 'file:vendor/codaco-interview-11.0.0-rivulent.tgz'
+  # RIVULENT-FORK: network-exporters 4.0.0 rebuilt to export an edge list for every edge type (see RIVULENT_FORK.md).
+  '@codaco/network-exporters@>=4.0.0-0': 'file:vendor/codaco-network-exporters-4.0.0-rivulent.tgz'
+  '@codaco/network-query@>=1.0.0-0': 'file:vendor/codaco-network-query-1.2.6.tgz'
+  '@codaco/protocol-utilities@>=5.0.0-0': 'file:vendor/codaco-protocol-utilities-5.0.0.tgz'
+  '@codaco/protocol-validation@>=15.0.0-0': 'file:vendor/codaco-protocol-validation-15.0.0.tgz'
   # @uploadthing/shared is written against the Effect 3 API. A literal, not the
   # root catalog's effect entry, which is on Effect 4.
   'effect@3.17.7': '^3.22.1'
@@ -43,6 +48,6 @@ overrides:
   fast-uri: '^3.1.6'
   find-my-way: '^9.7.0'
   # Next pins an exact PostCSS version; this is resolved from the root catalog.
-  postcss: '^8.5.26'
+  postcss: '^8.5.28'
   sharp: '^0.35.3'
   valibot: '^1.4.2'

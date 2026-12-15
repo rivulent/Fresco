@@ -28,6 +28,12 @@ const messages = defineMessages({
     defaultMessage: 'Name',
     description: 'Researcher-facing ProtocolsTable / Columns: Name',
   },
+  identifier: {
+    id: 'fresco.ProtocolsTable.Columns.identifier',
+    defaultMessage: 'Identifier',
+    description:
+      'Researcher-facing ProtocolsTable / Columns: column showing each protocol’s database ID',
+  },
   protocolIcon: {
     id: 'fresco.ProtocolsTable.Columns.protocolIcon',
     defaultMessage: 'Protocol icon',
@@ -77,7 +83,7 @@ export const getProtocolColumns = (
     },
     {
       accessorKey: 'name',
-      sortingFn: 'text',
+      sortFn: 'text',
       header: ({ column }) => {
         return (
           <DataTableColumnHeader
@@ -105,7 +111,12 @@ export const getProtocolColumns = (
       id: 'identifier',
       accessorKey: 'id',
       header: ({ column }) => {
-        return <DataTableColumnHeader column={column} title="Identifier" />;
+        return (
+          <DataTableColumnHeader
+            column={column}
+            title={intl.formatMessage(messages.identifier)}
+          />
+        );
       },
       cell: ({ row }) => {
         return (
@@ -118,7 +129,7 @@ export const getProtocolColumns = (
     },
     {
       accessorKey: 'importedAt',
-      sortingFn: 'datetime',
+      sortFn: 'datetime',
       header: ({ column }) => {
         return (
           <DataTableColumnHeader
@@ -131,7 +142,7 @@ export const getProtocolColumns = (
     },
     {
       accessorKey: 'lastModified',
-      sortingFn: 'datetime',
+      sortFn: 'datetime',
       header: ({ column }) => {
         return (
           <DataTableColumnHeader

@@ -109,6 +109,15 @@ const messages = defineMessages({
       'User Login' +
       ' activity event type. Never persist the translated label.',
   },
+  // RIVULENT-FORK: sign-ins through the Network's single sign-on.
+  SSOLogin: {
+    id: 'fresco.activity.SSOLogin',
+    defaultMessage: 'SSO Login',
+    description:
+      'Localized display label for the stable ' +
+      'SSO Login' +
+      ' activity event type (a sign-in through single sign-on). Never persist the translated label.',
+  },
   UserCreated: {
     id: 'fresco.activity.UserCreated',
     defaultMessage: 'User Created',
@@ -292,6 +301,7 @@ const eventMessages: Readonly<Record<string, MessageDescriptor>> = {
   'API Token Updated': messages.APITokenUpdated,
   'API Token Deleted': messages.APITokenDeleted,
   'User Login': messages.UserLogin,
+  'SSO Login': messages.SSOLogin,
   'User Created': messages.UserCreated,
   'User Deleted': messages.UserDeleted,
   'Password Changed': messages.PasswordChanged,

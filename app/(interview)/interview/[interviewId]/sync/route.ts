@@ -7,6 +7,7 @@ import {
   StageMetadataSchema,
 } from '@codaco/shared-consts';
 import { prisma } from '~/lib/db';
+import { parseStoredInterviewSession } from '~/lib/db/storedInterviewSession';
 import { captureException, flushPostHog } from '~/lib/posthog-server';
 import { getAppSetting } from '~/queries/appSettings';
 import { isInterviewExpired } from '~/utils/isInterviewExpired';
@@ -41,6 +42,35 @@ const invalidRequest = (error: unknown) => {
 
   return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
 };
+
+/**
+ * Flagged, not just reported as unapplied: freezing declines every write
+ * permanently, so this is nothing like losing a race to a newer one. A client
+ * that read it as one would rewrite, be declined again, and report a failure
+ * on every change — for an interview that is over and already holds its final
+ * state.
+ */
+const frozenResponse = (syncRevision: number) =>
+  NextResponse.json({
+    success: true,
+    applied: false,
+    frozen: true,
+    syncRevision,
+  });
+
+/**
+ * RIVULENT-FORK: a closed interview window declines every write, the same way
+ * freezing does, and says why so the client can show the closed page rather
+ * than let the participant keep answering into nothing. See RIVULENT_FORK.md.
+ */
+const expiredResponse = (syncRevision: number) =>
+  NextResponse.json({
+    success: true,
+    applied: false,
+    frozen: true,
+    expired: true,
+    syncRevision,
+  });
 
 /**
  * Handle post requests from the client to store the current interview state.
@@ -100,36 +130,52 @@ const routeHandler = async (
 
   const freezeEnabled = await getAppSetting('freezeInterviewsAfterCompletion');
 
-  const interview = await prisma.interview.findUnique({
+  const stored = await prisma.interview.findUnique({
     where: { id: interviewId },
-    select: { finishTime: true, expiresAt: true, syncRevision: true },
+    select: {
+      finishTime: true,
+      expiresAt: true,
+      syncRevision: true,
+      network: true,
+      stageMetadata: true,
+    },
   });
 
-  // Rivulent: a closed interview window declines every write, the same way
-  // freezing does, and says why so the client can show the closed page rather
-  // than let the participant keep answering into nothing.
-  if (interview && isInterviewExpired(interview.expiresAt)) {
-    return NextResponse.json({
-      success: true,
-      applied: false,
-      frozen: true,
-      expired: true,
-      syncRevision: interview.syncRevision,
-    });
+  if (!stored) {
+    return NextResponse.json({ error: 'Interview not found' }, { status: 404 });
   }
 
-  if (freezeEnabled && interview?.finishTime) {
-    // Flagged, not just reported as unapplied: freezing declines every write
-    // permanently, so this is nothing like losing a race to a newer one. A
-    // client that read it as one would rewrite, be declined again, and report
-    // a failure on every change — for an interview that is over and already
-    // holds its final state.
-    return NextResponse.json({
-      success: true,
-      applied: false,
-      frozen: true,
-      syncRevision: interview.syncRevision,
+  // RIVULENT-FORK: interview expiry. Checked before freezing, so the client is
+  // told why the window closed whether or not freezing is on.
+  const now = new Date();
+  if (isInterviewExpired(stored.expiresAt, now)) {
+    return expiredResponse(stored.syncRevision);
+  }
+
+  if (freezeEnabled && stored.finishTime) {
+    return frozenResponse(stored.syncRevision);
+  }
+
+  // Every write replaces the stored network and stage metadata wholesale, so it
+  // may only land over data the interview page could have handed to a client.
+  // A row that does not parse is one the page refuses to start from: whatever
+  // this request carries was built without the participant's stored answers,
+  // and writing it would destroy them. Leave the row as it is, for an operator
+  // to repair. Between this read and the update below only another sync writes
+  // the network or stage metadata, and every sync is validated first.
+  const readable = parseStoredInterviewSession(stored);
+  if (!readable.success) {
+    after(async () => {
+      await captureException(readable.error, {
+        context: 'interview.sync.unreadable',
+      });
+      await flushPostHog();
     });
+
+    return NextResponse.json(
+      { error: 'Stored interview data could not be read' },
+      { status: 409 },
+    );
   }
 
   try {
@@ -137,7 +183,10 @@ const routeHandler = async (
     // of the write itself: reading the stored revision first and then updating
     // would leave a window in which the newer request commits in between.
     // Postgres re-evaluates the WHERE clause after waiting on the row lock, so
-    // of two concurrent writes the lower-numbered one matches nothing.
+    // of two concurrent writes the lower-numbered one matches nothing. The
+    // same goes for freezing: an interview finished since the read above
+    // matches nothing either, and (RIVULENT-FORK) for expiry: one whose window
+    // closed since the read above matches nothing.
     const { count } = await prisma.interview.updateMany({
       where: {
         id: interviewId,
@@ -145,6 +194,8 @@ const routeHandler = async (
           lt: syncRevision,
           gte: syncRevision - MAX_REVISION_ADVANCE,
         },
+        ...(freezeEnabled ? { finishTime: null } : {}),
+        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
       },
       data: {
         network,
@@ -164,12 +215,13 @@ const routeHandler = async (
 
     // Nothing matched. Either the row holds a revision this write does not beat
     // — one that lost its race, so the interview already holds newer state — or
-    // the jump was too large to be plausible, or there is no such interview at
-    // all. Only the last is a failure, so tell it apart rather than reporting
-    // success for a write that had nowhere to land.
+    // the jump was too large to be plausible, or the interview has been frozen
+    // since it was read, or there is no such interview at all. Only the last is
+    // a failure, so tell it apart rather than reporting success for a write
+    // that had nowhere to land.
     const current = await prisma.interview.findUnique({
       where: { id: interviewId },
-      select: { syncRevision: true },
+      select: { syncRevision: true, finishTime: true, expiresAt: true },
     });
 
     if (!current) {
@@ -177,6 +229,16 @@ const routeHandler = async (
         { error: 'Interview not found' },
         { status: 404 },
       );
+    }
+
+    // RIVULENT-FORK: the window closed (or was moved earlier) while this write
+    // was in flight.
+    if (isInterviewExpired(current.expiresAt)) {
+      return expiredResponse(current.syncRevision);
+    }
+
+    if (freezeEnabled && current.finishTime) {
+      return frozenResponse(current.syncRevision);
     }
 
     // Reporting the stored revision lets the client number its retry from it.

@@ -1,10 +1,11 @@
 import * as jose from 'jose';
 import { type NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod/mini';
 
+import { env } from '~/env';
 import { addEvent } from '~/lib/activityFeed';
 import { createSessionCookie } from '~/lib/auth/session';
 import { prisma } from '~/lib/db';
-import { env } from '~/env';
 
 /**
  * SSO Callback Route
@@ -17,9 +18,35 @@ import { env } from '~/env';
  * 4. User is redirected to the dashboard (or specified redirect)
  */
 
+const DEFAULT_REDIRECT = '/dashboard';
+
+const SsoClaimsSchema = z.object({
+  sub: z.string().check(z.minLength(1)),
+  name: z.optional(z.string()),
+  nonce: z.string().check(z.minLength(1)),
+});
+
+/**
+ * RIVULENT-FORK: only follow a redirect to a path on this Fresco. An absolute
+ * URL, a protocol-relative `//host`, or a `/\host` (which browsers read as
+ * `//host`) would send a freshly signed-in user to another site.
+ */
+function safeRedirectPath(redirect: string | null): string {
+  if (
+    !redirect?.startsWith('/') ||
+    redirect.startsWith('//') ||
+    redirect.startsWith('/\\')
+  ) {
+    return DEFAULT_REDIRECT;
+  }
+  return redirect;
+}
+
 export async function GET(request: NextRequest) {
   const token = request.nextUrl.searchParams.get('token');
-  const redirectTo = request.nextUrl.searchParams.get('redirect') ?? '/dashboard';
+  const redirectTo = safeRedirectPath(
+    request.nextUrl.searchParams.get('redirect'),
+  );
 
   if (!token) {
     return NextResponse.redirect(
@@ -43,17 +70,15 @@ export async function GET(request: NextRequest) {
     });
 
     // 2. Validate required claims
-    const { sub, name, nonce } = payload as {
-      sub?: string;
-      name?: string;
-      nonce?: string;
-    };
+    const claims = SsoClaimsSchema.safeParse(payload);
 
-    if (!sub || !nonce) {
+    if (!claims.success) {
       return NextResponse.redirect(
         new URL('/signin?error=invalid_token', request.url),
       );
     }
+
+    const { sub, name, nonce } = claims.data;
 
     // 3. Check nonce hasn't been used (prevent replay attacks)
     const existingNonce = await prisma.usedNonce.findUnique({
@@ -110,7 +135,10 @@ export async function GET(request: NextRequest) {
       void addEvent(
         'User Created',
         `SSO user ${finalUsername} created via Rivulent`,
-        { kind: 'userCreated', values: { username: finalUsername, target: finalUsername } },
+        {
+          kind: 'userCreated',
+          values: { username: finalUsername, target: finalUsername },
+        },
       );
     }
 
@@ -118,11 +146,10 @@ export async function GET(request: NextRequest) {
     await createSessionCookie(user.id);
 
     // 6. Log the SSO login
-    void addEvent(
-      'SSO Login',
-      `User ${user.username} logged in via SSO`,
-      { kind: 'ssoLogin', values: { username: user.username } },
-    );
+    void addEvent('SSO Login', `User ${user.username} logged in via SSO`, {
+      kind: 'ssoLogin',
+      values: { username: user.username },
+    });
 
     // 7. Redirect to requested page or dashboard
     return NextResponse.redirect(new URL(redirectTo, request.url));

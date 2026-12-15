@@ -4,20 +4,35 @@ import {
   type ResolvedAsset,
 } from '@codaco/interview/contract';
 import { COMPATIBLE_PROTOCOL_SCHEMA_VERSION } from '@codaco/interview/protocol-schema-version';
-import type { GetInterviewByIdQuery } from '~/queries/interviews';
-import type { PipedData } from '~/schemas/interviews';
-
 import { applyPipedEgoAttributes } from '~/app/(interview)/interview/[interviewId]/applyPipedEgoAttributes';
+import { parseStoredInterviewSession } from '~/lib/db/storedInterviewSession';
+import { parseStoredPipedData, type PipedData } from '~/lib/db/storedPipedData';
+import { parseStoredProtocol } from '~/lib/db/storedProtocol';
+import type { GetInterviewByIdQuery } from '~/queries/interviews';
+
+type MappedInterview =
+  | {
+      success: true;
+      payload: InterviewPayload;
+      assetUrls: Record<string, string>;
+      initialStep: number;
+      initialSyncRevision: number;
+    }
+  | {
+      // Nothing may start the interview. Without the participant data the
+      // client would build a network that its first sync writes over the
+      // stored one; without the protocol it would run a design other than the
+      // researcher's. RIVULENT-FORK: without the piped data, skip logic driven
+      // by piped ego values would silently take the wrong branch.
+      success: false;
+      unreadable: 'session' | 'protocol' | 'pipedData';
+      error: unknown;
+    };
 
 export function mapInterviewPayload(
   source: NonNullable<GetInterviewByIdQuery>,
-): {
-  payload: InterviewPayload;
-  assetUrls: Record<string, string>;
-  initialStep: number;
-  initialSyncRevision: number;
-} {
-  const { protocol, pipedData, ...session } = source;
+): MappedInterview {
+  const { protocol, pipedData: storedPipedData, ...session } = source;
 
   // The stored version is written from the validated document at import
   // (actions/protocols.ts) and rewritten by the deploy-time migration
@@ -34,6 +49,31 @@ export function mapInterviewPayload(
         `migrated before an interview using it can be started.`,
     );
   }
+
+  const storedProtocol = parseStoredProtocol(protocol);
+  if (!storedProtocol.success) {
+    return {
+      success: false,
+      unreadable: 'protocol',
+      error: storedProtocol.error,
+    };
+  }
+
+  const stored = parseStoredInterviewSession(session);
+  if (!stored.success) {
+    return { success: false, unreadable: 'session', error: stored.error };
+  }
+
+  // RIVULENT-FORK: piped text. See RIVULENT_FORK.md.
+  const parsedPipedData = parseStoredPipedData(storedPipedData);
+  if (!parsedPipedData.success) {
+    return {
+      success: false,
+      unreadable: 'pipedData',
+      error: parsedPipedData.error,
+    };
+  }
+  const pipedData = parsedPipedData.data;
 
   const assets: ResolvedAsset[] = protocol.assets.map((a) => {
     if (!isValidAssetType(a.type)) {
@@ -55,18 +95,16 @@ export function mapInterviewPayload(
   // Piped values that match a codebook ego variable by name become ego
   // attributes, so stage skip logic can depend on them.
   const networkWithPipedEgo = applyPipedEgoAttributes(
-    session.network,
+    stored.data.network,
     pipedData,
-    protocol.codebook,
+    storedProtocol.data.codebook,
   );
 
   // Piped-text values live in their own column (see schema.prisma) so the sync
   // endpoint cannot drop them; the interview engine reads them from the network.
   const network: InterviewPayload['session']['network'] & {
     pipedData?: PipedData;
-  } = pipedData
-    ? { ...networkWithPipedEgo, pipedData }
-    : networkWithPipedEgo;
+  } = pipedData ? { ...networkWithPipedEgo, pipedData } : networkWithPipedEgo;
 
   const payload: InterviewPayload = {
     session: {
@@ -76,10 +114,11 @@ export function mapInterviewPayload(
       exportTime: session.exportTime?.toISOString() ?? null,
       lastUpdated: session.lastUpdated.toISOString(),
       network,
-      stageMetadata: session.stageMetadata ?? undefined,
+      stageMetadata: stored.data.stageMetadata ?? undefined,
     },
     protocol: {
       ...protocol,
+      ...storedProtocol.data,
       schemaVersion,
       hash: protocol.hash,
       description: protocol.description ?? undefined,
@@ -89,6 +128,7 @@ export function mapInterviewPayload(
   };
 
   return {
+    success: true,
     payload,
     assetUrls,
     initialStep: session.currentStep,

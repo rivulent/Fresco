@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { PipedData } from '~/schemas/interviews';
 import { applyPipedEgoAttributes } from '~/app/(interview)/interview/[interviewId]/applyPipedEgoAttributes';
+import type { PipedData } from '~/lib/db/storedPipedData';
 
 type Args = Parameters<typeof applyPipedEgoAttributes>;
 
@@ -97,12 +97,12 @@ describe('applyPipedEgoAttributes', () => {
 
   it('overwrites a stored value so a corrected upstream score reaches a resumed interview', () => {
     const result = applyPipedEgoAttributes(
-      network({ 'var-audit': 3, other: 'kept' }),
+      network({ 'var-audit': 3, 'other': 'kept' }),
       { B1_AUDIT: 0 },
       codebook,
     );
 
-    expect(result.ego.attributes).toEqual({ 'var-audit': 0, other: 'kept' });
+    expect(result.ego.attributes).toEqual({ 'var-audit': 0, 'other': 'kept' });
   });
 
   it('ignores keys with no matching ego variable and protocols with no ego variables', () => {

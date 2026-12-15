@@ -52,7 +52,12 @@ async function readOutcome(response: Response): Promise<SyncOutcome> {
   try {
     const result: unknown = await response.json();
     if (typeof result !== 'object' || result === null) {
-      return { applied: undefined, stored: undefined, frozen: false, expired: false };
+      return {
+        applied: undefined,
+        stored: undefined,
+        frozen: false,
+        expired: false,
+      };
     }
     const applied = 'applied' in result ? result.applied : undefined;
     const stored = 'syncRevision' in result ? result.syncRevision : undefined;
@@ -63,7 +68,12 @@ async function readOutcome(response: Response): Promise<SyncOutcome> {
       expired: 'expired' in result && result.expired === true,
     };
   } catch {
-    return { applied: undefined, stored: undefined, frozen: false, expired: false };
+    return {
+      applied: undefined,
+      stored: undefined,
+      frozen: false,
+      expired: false,
+    };
   }
 }
 
