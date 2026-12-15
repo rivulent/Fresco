@@ -145,10 +145,18 @@ Each must work after a merge. The fork's commits since its last upstream base sh
   time**, before `next build`. Merging to `main` is deploying.
 - **Analytics backstop.** Set `DISABLE_ANALYTICS=true` in Netlify's Production environment. The
   guard above holds without it.
-- **Previews never get the production database.** `DATABASE_URL` and `DATABASE_URL_UNPOOLED` must be
-  scoped to the Production context only. Upstream's `build:preview` (`scripts/build-preview.ts`)
-  migrates only a preview's own database, but a preview given production's would still serve the
-  branch's code against live data on a public URL.
+- **Previews never migrate the production database.** Upstream's `build:preview`
+  (`scripts/build-preview.ts`) migrates only a preview's own Neon branch, so a preview never runs
+  migrations or data repairs against production, whatever `DATABASE_URL` it is given.
+- **Before launch: previews must not see the production database.** As of 2026-12-15,
+  `DATABASE_URL` and `DATABASE_URL_UNPOOLED` have values in all five Netlify deploy contexts. That's
+  acceptable while the site is pre-launch and its data is test data. Before real participants use it,
+  do one of the following, and add password protection for non-production deploys (Site
+  configuration → Access & security → Visitor access):
+  - remove the non-Production values, so previews stop building
+  - point previews at their own Neon branch
+
+  Otherwise every preview is a public copy of the site reading and writing live participant data.
 - **Docker is retired.** Nobody runs the image; Fresco runs only on Netlify. The `Dockerfile`, the
   `docker-compose.*.yml` files, `.github/workflows/docker-publish.yml` and
   `__tests__/sourceMapUpload.test.ts` are kept byte-identical to upstream, so resolve any merge

@@ -642,10 +642,13 @@ Each row gets these rules, in order. Each is idempotent:
   `next build`, with no database), because the global rules forbid build commands without approval.
   Run it only with their go-ahead, or have them run it and paste the result. It must finish without
   errors.
-- [ ] **Preview safety gate.** Before anything for this branch is pushed, the user confirms in Netlify
-  (`networks-fresco` → Environment variables) that `DATABASE_URL` and `DATABASE_URL_UNPOOLED` are
-  scoped to Production only. If they aren't, stop: this PR's preview would serve 4.3.3 against
-  production data on a public URL.
+- [x] **Preview safety gate.** (2026-12-15: both variables have values in all five deploy contexts.
+  The user waived the gate because the site is pre-launch and its data is test data. This branch's own
+  `build:preview` never migrates a database a preview doesn't own. Scoping the variables before launch
+  is recorded in `RIVULENT_FORK.md` → Deployment.) Before anything for this branch is pushed, the user
+  confirms in Netlify (`networks-fresco` → Environment variables) that `DATABASE_URL` and
+  `DATABASE_URL_UNPOOLED` are scoped to Production only. If they aren't, stop: this PR's preview would
+  serve 4.3.3 against production data on a public URL.
 - [ ] **Pushes and PRs.** Each needs the user's confirmation:
   - push monorepo branch `rivulent/fresco-4.3.3` to its `origin` (`rivulent/network-canvas-monorepo`)
   - push the Fresco branch to `rivulent` and open a PR into `rivulent/main` with
